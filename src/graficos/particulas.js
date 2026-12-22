@@ -69,5 +69,7 @@ export class Particulas {
   /** tipo: 0 polvo o rociada, 1 humo que sube, 2 fuego */
   nube(p, v, vida, t0, t1, color, alfa, tipo = 0) { this.nubes.nueva(p[0], p[1], p[2], U.uTiempo.value, v[0], v[1], v[2], vida, t0, t1, (Math.random() - 0.5) * 0.9, tipo * 16 + ((Math.random() * 16) | 0), color[0], color[1], color[2], alfa); }
   subir() { this.terrones.subir(); this.nubes.subir(); }
+  /** Color de la luz ambiente que reciben polvo y barro. */
+  ambiente(c) { for (const m of [this.mTerron, this.mNube]) m.uniforms.uAmb.value.setRGB(...c).multiplyScalar(0.75); }
   liberar() { for (const s of [this.terrones, this.nubes]) s.geo.dispose(); this.mTerron.dispose(); this.mNube.dispose(); }
 }

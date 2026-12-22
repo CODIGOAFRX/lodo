@@ -5,7 +5,7 @@ import { iniciarFisica } from '../src/fisica/mundo.js';
 import { Carrera } from '../src/juego/carrera.js';
 const [id = 'canon', seg = '150', solo] = process.argv.slice(2), c = circuitoPorId(id);
 await iniciarFisica();
-const m = mundo(c), t0 = performance.now(), car = new Carrera(c, m, { rivales: solo ? 1 : 10, dificultad: 'normal', jugador: solo });
+const m = mundo(c), t0 = performance.now(), car = new Carrera(c, m, { rivales: solo ? 1 : 10, dificultad: 'normal', jugador: solo, lluvia: !!process.env.LLUVIA });
 if (solo) car.auto = true;
 const est = car.vehiculos.map(() => ({ vmax: 0, vuelo: 0, vuelos: 0, dist: 0, t: 0, muertes: {}, reap: [], vueltas: [], ater: 0 }));
 const M = car.caminos.principal.n;

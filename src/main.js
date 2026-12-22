@@ -19,7 +19,7 @@ const lienzo = $('#lienzo'), param = new URLSearchParams(location.search);
 
 // ---------- Preferencias ----------
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('lodo') ?? '{}'); } catch { return {}; } })();
-const pref = { circuito: 'canon', vehiculo: 'centella', xp: 0, ayuda: 1, color: 0, dif: 'normal', efectos: 80, musica: 45, vibra: !matchMedia('(prefers-reduced-motion: reduce)').matches, calidad: null, records: {}, ...guardado };
+const pref = { circuito: 'canon', vehiculo: 'centella', xp: 0, ayuda: 1, color: 0, dif: 'normal', tiempo: 'azar', efectos: 80, musica: 45, vibra: !matchMedia('(prefers-reduced-motion: reduce)').matches, calidad: null, records: {}, ...guardado };
 const guardar = () => { try { localStorage.setItem('lodo', JSON.stringify(pref)); } catch { /* sin almacenamiento */ } };
 if (!CIRCUITOS.some((c) => c.id === pref.circuito)) pref.circuito = 'canon'; pref.vehiculo = ficha(pref.vehiculo).id; if (!COLORES[pref.color]) pref.color = 0;
 
@@ -98,9 +98,9 @@ $('.clases div').append(...CLASES.map((c) => nodo('label', {}, nodo('input', { t
 function verModelos() { $('.vehiculos div').replaceChildren(...VEHICULOS.filter((v) => v.clase === claseDe()).map((v) => { const l = nodo('label', { className: abierto(v.id) ? '' : 'cerrado' }, nodo('input', { type: 'radio', name: 'veh', value: v.id, checked: v.id === pref.vehiculo }), v.nombre); l.dataset.nivel = v.nivel; return l; })); }
 $('.medidas').append(...[['velocidad', 'Velocidad'], ['aceleracion', 'Aceleración'], ['agarre', 'Agarre'], ['barro', 'En barro'], ['resistencia', 'Resistencia']].flatMap(([k, t]) => [nodo('dt', { textContent: t }), nodo('dd', { className: k }, nodo('i'))]));
 $('.colores div').append(...COLORES.map((c, i) => { const s = nodo('span'); s.style.background = `linear-gradient(135deg, ${c[0]} 50%, ${c[1]} 50%)`; return nodo('label', {}, nodo('input', { type: 'radio', name: 'color', value: i, checked: i === pref.color, ariaLabel: `Pintura ${i + 1}` }), s); }));
-$(`[name=dif][value=${pref.dif}]`).checked = true;
+$(`[name=dif][value=${pref.dif}]`).checked = true; $(`[name=tiempo][value=${pref.tiempo}]`).checked = true;
 function verVehiculo() { const f = ficha(pref.vehiculo); $('#g-nombre').textContent = f.nombre; $('.clase').textContent = f.claseNombre; botonCorrer(); $('.desc').textContent = f.descripcion; for (const [k, x] of Object.entries(f.datos)) { const d = $(`.medidas .${k}`); d.firstChild.style.transform = `scaleX(${limitar(x, 0.04, 1)})`; d.setAttribute('role', 'img'); d.setAttribute('aria-label', `${Math.round(x * 100)} de 100`); } $('.vehiculos input:checked')?.parentNode.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); guardar(); }
-$('#garaje').addEventListener('change', ({ target: t }) => { sonido.toque(); if (t.name === 'veh') pref.vehiculo = t.value; if (t.name === 'clase') { const l = VEHICULOS.filter((v) => v.clase === t.value); pref.vehiculo = (l.filter((v) => abierto(v.id)).at(-1) ?? l[0]).id; verModelos(); } if (t.name === 'color') pref.color = Number(t.value); if (t.name === 'dif') pref.dif = t.value; verVehiculo(); if (t.name !== 'dif') enseñar(); });
+$('#garaje').addEventListener('change', ({ target: t }) => { sonido.toque(); if (t.name === 'tiempo') pref.tiempo = t.value; if (t.name === 'veh') pref.vehiculo = t.value; if (t.name === 'clase') { const l = VEHICULOS.filter((v) => v.clase === t.value); pref.vehiculo = (l.filter((v) => abierto(v.id)).at(-1) ?? l[0]).id; verModelos(); } if (t.name === 'color') pref.color = Number(t.value); if (t.name === 'dif') pref.dif = t.value; verVehiculo(); if (t.name !== 'dif') enseñar(); });
 $('[data-volver]').addEventListener('click', () => ir('portada'));
 lienzo.addEventListener('pointerdown', (e) => { if (pantalla === 'garaje') { arrastre = e.clientX; lienzo.setPointerCapture(e.pointerId); } }); lienzo.addEventListener('pointermove', (e) => { if (arrastre !== null) { giroMuestra -= (e.clientX - arrastre) * 0.008; arrastre = e.clientX; } }); addEventListener('pointerup', () => { arrastre = null; });
 
@@ -116,15 +116,15 @@ async function cambiarCalidad() {
 // ---------- Carrera ----------
 async function empezar() {
   if (!montado) return; boton.disabled = true; muestra = null; carrera?.destruir(); const c = circuitoPorId(montado);
-  carrera = new Carrera(c, mundo.datos, { jugador: pref.vehiculo, rivales: CALIDADES[pref.calidad].rivales, dificultad: pref.dif, vueltas: Number(param.get('vueltas')) || c.vueltas, semilla: (Math.random() * 1e6) | 0 });
-  carrera.vehiculos[carrera.jugador].ayuda = pref.ayuda; marca = { vuelo: 0, derrape: 0, rutas: new Set() }; await esc.ponerCoches(carrera, pref.color); await esc.compilar(); esc.huellas.limpiar(); esc.post.limpiarLente(); esc.cam.nueva = true; esc.cam.sacude = 0; hud.preparar(carrera); ir('hud'); activarEntrada(true); hud.guia(guiaControles()); if (con.matches && innerHeight > innerWidth) hud.aviso('Gira el móvil para ver más pista', 3); pausado = false; lento = 1; acum = 0; calentar = 3;
-  sonido.iniciar().then(() => { sonido.motores(carrera.vehiculos); sonido.musica(true); sonido.callar(false); }); boton.disabled = false; document.activeElement?.blur();
+  carrera = new Carrera(c, mundo.datos, { jugador: pref.vehiculo, rivales: CALIDADES[pref.calidad].rivales, dificultad: pref.dif, vueltas: Number(param.get('vueltas')) || c.vueltas, semilla: (Math.random() * 1e6) | 0, lluvia: pref.tiempo === 'lluvia' || (pref.tiempo === 'azar' && Math.random() < 0.45) });
+  carrera.vehiculos[carrera.jugador].ayuda = pref.ayuda; marca = { vuelo: 0, derrape: 0, rutas: new Set() }; await Promise.all([esc.ponerCoches(carrera, pref.color), esc.clima(carrera.lluvia)]); await esc.compilar(); esc.huellas.limpiar(); esc.post.limpiarLente(); esc.cam.nueva = true; esc.cam.sacude = 0; hud.preparar(carrera); ir('hud'); activarEntrada(true); hud.guia(guiaControles()); if (con.matches && innerHeight > innerWidth) hud.aviso('Gira el móvil para ver más pista', 3); pausado = false; lento = 1; acum = 0; calentar = 3;
+  sonido.iniciar().then(() => { sonido.motores(carrera.vehiculos); sonido.musica(true); sonido.callar(false); sonido.llover(carrera?.lluvia); }); boton.disabled = false; document.activeElement?.blur();
 }
 boton.addEventListener('click', empezar);
 function pausar() { if (pantalla !== 'hud' || pausado) return; pausado = true; activarEntrada(false); sonido.callar(true); dP.returnValue = ''; dP.showModal(); }
 $('.pausar').addEventListener('click', pausar); document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
 dP.addEventListener('close', () => { const v = dP.returnValue; if (v === 'ajustes') { dA.showModal(); return; } pausado = false; sonido.callar(false); if (v === 'salir') { salir(); return; } activarEntrada(true); if (v === 'repetir') empezar(); if (v === 'reaparecer') carrera.reaparecer(carrera.jugador); });
-function salir() { carrera?.destruir(); carrera = null; sonido.parar(); esc.quitarCoches(); ir('garaje'); enseñar(); }
+function salir() { carrera?.destruir(); carrera = null; sonido.parar(); sonido.llover(false); esc.quitarCoches(); esc.clima(false); ir('garaje'); enseñar(); }
 $('[data-salir]').addEventListener('click', salir); $('[data-repetir]').addEventListener('click', empezar);
 
 function resultados() {
@@ -153,9 +153,12 @@ function sucesos(yo) {
     const mio = s.id === carrera.jugador, v = carrera.vehiculos[s.id];
     if (s.tipo === 'cuenta') { hud.cuenta(s.n); sonido.cuenta(s.n); esc.decorado.semaforo(s.n); }
     if (s.tipo === 'ya') { hud.cuenta(0); sonido.cuenta(0); esc.decorado.semaforo(0); setTimeout(() => hud.ocultarGuia(), 3500); }
-    if (s.tipo === 'explota') { esc.explosion(s.id); sonido.explota(mio ? 2 : Math.hypot(v.com[0] - yo.com[0], v.com[2] - yo.com[2])); if (mio) { lento = 0.28; hud.aviso(s.boca ? 'Boca abajo' : s.lava ? 'A la lava' : 'Destrozado', 2); } else if (Math.hypot(v.com[0] - yo.com[0], v.com[2] - yo.com[2]) < 60) hud.aviso(`${carrera.corredores[s.id].nombre} se ha estrellado`, 1.6); }
-    if (s.tipo === 'agua' && mio) hud.aviso('Al agua', 1.6);
-    if (s.tipo === 'cae' && mio) { hud.aviso('Al vacío', 1.6); lento = 0.45; }
+    if (s.tipo === 'explota') { esc.explosion(s.id); sonido.explota(mio ? 2 : Math.hypot(v.com[0] - yo.com[0], v.com[2] - yo.com[2])); if (mio) { lento = 0.4; hud.aviso(s.boca ? 'Boca abajo' : s.lava ? 'A la lava' : 'Destrozado', 1.3); } else if (Math.hypot(v.com[0] - yo.com[0], v.com[2] - yo.com[2]) < 60) hud.aviso(`${carrera.corredores[s.id].nombre} se ha estrellado`, 1.6); }
+    if (s.tipo === 'carril' && mio) { sonido.carril(); vibrar(fotograma.mando, 0.5, 0.8, 220); }
+    if (s.tipo === 'agua' && mio) hud.aviso('Al agua', 1.3);
+    if (s.tipo === 'vuelca' && mio) hud.aviso('Volcado', 1.3);
+    if (s.tipo === 'perdido' && mio) hud.aviso('Vuelve a la pista', 4.5);
+    if (s.tipo === 'cae' && mio) { hud.aviso('Al vacío', 1.3); lento = 0.6; }
     if (s.tipo === 'reaparece') { esc.reaparecido(s.id); if (mio) { esc.cam.nueva = true; esc.post.limpiarLente(); lento = 1; } }
     if (s.tipo === 'vuelta' && mio) { const q = carrera.vueltas - s.vuelta; if (q > 0) hud.aviso(`${reloj(s.tiempo)}${q === 1 ? '. Última vuelta' : ''}`, 2.6); }
     if (s.tipo === 'meta' && mio) { hud.aviso(s.puesto === 1 ? 'Victoria' : `Meta: ${s.puesto}.º`, 3); finEn = 3.4; }
@@ -171,13 +174,13 @@ function fotograma(ahora) {
       const e = leer(dt), k = carrera.corredores[carrera.jugador]; if (e.pulsado('pausa')) { pausar(); return; } if (e.pulsado('camara')) esc.cam.modo = (esc.cam.modo + 1) % 3; if (e.pulsado('reaparecer') && carrera.estado === 'carrera' && !yo.roto) carrera.reaparecer(carrera.jugador);
       if (k.final === null && !carrera.auto) Object.assign(yo.entrada, { gas: e.gas, freno: e.freno, giro: e.giro, mano: e.mano, turbo: e.turbo, cabeceo: e.cabeceo }); fotograma.atras = e.atras; fotograma.mando = e.mando;
     }
-    lento += (1 - lento) * Math.min(1, dt * (yo.roto ? 0.25 : 5)); const dv = dt * lento; acum += dv; let n = 0; const vuelo = yo.tAire;
+    lento += (1 - lento) * Math.min(1, dt * (yo.roto ? 1.6 : 5)); carrera.ritmo = lento; const dv = dt * lento; acum += dv; let n = 0; const vuelo = yo.tAire;
     while (acum >= DT && n < 8) { carrera.paso(); acum -= DT; n++; } if (n === 8) acum = 0;
     const g = yo.aterrizaje, im = yo.impacto; if (g > 2.2) { sonido.aterriza(limitar(g / 8, 0.15, 1.2)); vibrar(fotograma.mando, g / 9, 0.4, 160); if (vuelo > 1.25 && !yo.tAire && performance.now() > hud.finAviso) hud.aviso(`${vuelo.toFixed(1).replace('.', ',')} s en el aire`, 1.4); }
     if (im > 1.6 && ahora - (sonido.uc ?? 0) > 180) { sonido.uc = ahora; sonido.choque(limitar(im / 7, 0.1, 1)); esc.cam.sacude = Math.max(esc.cam.sacude, limitar(im / 9, 0, 0.9)); vibrar(fotograma.mando, im / 7, im / 5, 140); }
     if (carrera.estado === 'carrera' && pantalla === 'hud') { if (yo.enAire > 0.25) marca.vuelo += dv; else if (Math.abs(yo.deriva ?? 0) > 0.22 && yo.rapidez > 9) marca.derrape += dv; const al = carrera.caminos.alternos.indexOf(carrera.seguimiento[carrera.jugador].camino); if (al >= 0) { const c = `${carrera.corredores[carrera.jugador].vuelta}-${al}`; if (!marca.rutas.has(c)) { marca.rutas.add(c); hud.aviso(carrera.caminos.alternos[al].nombre, 1.5); } } }
     sucesos(yo); esc.actualizar(dv, limitar(acum / DT, 0, 1), carrera.jugador); if (!pref.vibra) esc.cam.sacude = 0;
-    esc.perseguir(yo, dv, { mirarAtras: fotograma.atras }); const agua = Math.max(...yo.ruedas.map((q) => q.agua)); esc.dibujar(dv, { velocidad: limitar(yo.rapidez / 52, 0, 1) * (yo.turboActivo ? 1.5 : 0.8), golpe: esc.cam.sacude, foco: esc.coches[carrera.jugador].grupo.position, lavar: agua > 0.4 ? 0.5 : 0 });
+    esc.perseguir(yo, dv, { mirarAtras: fotograma.atras }); const agua = Math.max(...yo.ruedas.map((q) => q.agua)); esc.dibujar(dv, { velocidad: limitar(yo.rapidez / 52, 0, 1) * (yo.lanzado ? 1.5 : 0.8), golpe: esc.cam.sacude, foco: esc.coches[carrera.jugador].grupo.position, lavar: agua > 0.4 ? 0.5 : 0 });
     sonido.actualizar(yo, esc.camara); if (pantalla === 'hud') { hud.actualizar(); const s = carrera.seguimiento[carrera.jugador]; if (s.contra > 1.2 && performance.now() > hud.finAviso) hud.aviso('Vas en sentido contrario', 1); else if (yo.temp > 0.82 && yo.turboActivo && ahora > tBarro) { hud.aviso('Suelta el nitro', 0.7); tBarro = ahora + 1500; } }
     if (finEn > 0 && (finEn -= dt) <= 0) { finEn = 0; resultados(); } vigilar(crudo);
   } else if (muestra && montado) {

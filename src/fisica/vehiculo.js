@@ -49,7 +49,7 @@ export class Vehiculo {
   }
 
   reiniciarEstado() {
-    Object.assign(this, { marcha: 0, cambio: 0, enMarcha: 0, rpm: this.f.rpm[0], giro: 0, temp: 0, turboActivo: false, enAire: 0, tAire: 0, ultimoVuelo: 0, choque: [0, 0], punta: 0, media: 0, boca: false, impacto: 0, aterrizaje: 0, volcado: 0, roto: false, enfriando: false, lava: false, carga: 0, inclina: 0, prev: null, wA: [0, 0, 0] });
+    Object.assign(this, { marcha: 0, cambio: 0, enMarcha: 0, rpm: this.f.rpm[0], giro: 0, temp: 0, turboActivo: false, impulso: 0, lanzado: false, enAire: 0, tAire: 0, ultimoVuelo: 0, choque: [0, 0], punta: 0, media: 0, boca: false, impacto: 0, aterrizaje: 0, volcado: 0, roto: false, enfriando: false, lava: false, carga: 0, inclina: 0, prev: null, wA: [0, 0, 0] });
     for (const r of this.ruedas) { r.comp = this.sag; r.w = 0; r.desliza = 0; r.toca = false; }
   }
 
@@ -206,7 +206,8 @@ export class Vehiculo {
     if (this.temp >= 1) { this.temp = 1; this.enfriando = true; } else if (this.temp < 0.4) this.enfriando = false;
     const xr = this.rpm / corte;
     let par = 0;
-    const lim = f.vmax * (this.turboActivo ? 1.17 : 1) * mezclar(1, this.potencia, 0.6);
+    this.impulso = Math.max(0, this.impulso - dt); this.lanzado = this.turboActivo || this.impulso > 0; // nitro o carril: a la vista son lo mismo
+    const lim = f.vmax * (this.impulso > 0 ? 1.24 : this.turboActivo ? 1.17 : 1) * mezclar(1, this.potencia, 0.6);
     const tope = 1 - limitar((this.vel - lim + 2.5) / 5, 0, 1);
     if (this.cambio === 0) {
       const curvaPar = Math.max(0.2, 1 - 1.5 * (xr - 0.62) ** 2) * (rpmRueda > corte ? 0 : 1);
@@ -393,6 +394,9 @@ export class Vehiculo {
     if (this.turboActivo) {
       const emp = masa * f.turbo * (tocan ? 1 : 0.4) * tope;
       FX += lz[0] * emp; FY += lz[1] * emp * (tocan ? 1 : 0.4); FZ += lz[2] * emp;
+    }
+    if (this.impulso > 0 && this.vel > 1) { // carril de aceleración: empuja solo, sin gastar ni calentar el nitro
+      const emp = masa * (6 + f.turbo * 1.15) * (tocan ? 1 : 0.25) * tope; FX += lz[0] * emp; FY += lz[1] * emp * (tocan ? 1 : 0); FZ += lz[2] * emp;
     }
     const I3 = f.inercia;
     // Par expresado como aceleración angular alrededor de los ejes del chasis.

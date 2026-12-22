@@ -50,6 +50,9 @@ export function crearAtlas(renderer) {
     vec2 n=vec2(f(p+vec2(e,0),s)-f(p-vec2(e,0),s), f(p+vec2(0,e),s)-f(p-vec2(0,e),s))/(2.0*e); float b=smoothstep(0.0,0.2,d);
     n*=-(1.0-b*0.7)*0.7; n+=(vec2(fbm(vUv,60,3,4),fbm(vUv,60,7,4))-0.5)*1.9;
     sal=vec4(n*0.5+0.5, smoothstep(-0.02,0.03,d), b); }`).dibujar(renderer, terrones);
+  // Sombra de las nubes sobre el terreno, repetible.
+  const cielo = new THREE.WebGLRenderTarget(256, 256, { ...op, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+  new Pasada(`${PERIODICO} void main(){ float a=fbm(vUv,4,60,5), b=fbm(vUv+a*0.12,9,71,3); sal=vec4(vec3(a*0.75+b*0.25),1.0); }`).dibujar(renderer, cielo);
   renderer.setRenderTarget(null);
-  return { nubes: nubes.texture, terrones: terrones.texture, liberar() { nubes.dispose(); terrones.dispose(); } };
+  return { nubes: nubes.texture, terrones: terrones.texture, sombraNubes: cielo.texture, liberar() { nubes.dispose(); terrones.dispose(); cielo.dispose(); } };
 }

@@ -6,7 +6,7 @@ En vivo: **[pedrogomez.dev/proyecto/lodo](https://www.pedrogomez.dev/proyecto/lo
 
 ![Una camioneta de raid salta junto a la pared de un cañón](public/img/og.jpg)
 
-24 vehículos en siete clases, cinco circuitos con cuatro rutas cada uno (desierto, bosque, volcán, atolón y selva), precipicios, puentes, rampas y mucho barro contra rivales con IA.
+24 vehículos en siete clases, cinco circuitos con cuatro rutas cada uno (desierto, bosque, volcán, atolón y selva), precipicios, puentes, rampas, carriles de aceleración y mucho barro contra rivales con IA. Con sol o bajo la tormenta, y con pantallas de LED castigadas que avisan de lo que viene.
 
 ## Jugar en local
 

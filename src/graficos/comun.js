@@ -14,6 +14,9 @@ export const U = {
   uNieblaCaida: { value: 0.02 },
   tLuz: { value: null }, // R: altura de sombra, G: altura del terreno, B: oclusión
   tAltura: { value: null },
+  tNubes: { value: null }, // sombra de las nubes, repetible
+  uNubes: { value: 0.55 }, // cuánto tapan el sol
+  uLluvia: { value: 0 },
   uBarroColor: { value: new THREE.Color(0.2, 0.1, 0.05) },
 };
 
@@ -31,11 +34,11 @@ float fbm2(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=a*vr2(p); p=mat2
 
 export const COMUN = /* glsl */ `
 uniform vec3 uSol, uSolColor, uCieloColor, uNiebla, uNieblaSol;
-uniform float uTiempo, uNieblaDens, uNieblaBase, uNieblaCaida;
-uniform sampler2D tLuz;
+uniform float uTiempo, uNieblaDens, uNieblaBase, uNieblaCaida, uNubes, uLluvia;
+uniform sampler2D tLuz, tNubes;
 const float MITAD = ${MITAD.toFixed(1)};
 vec4 luzMundo(vec2 xz){ vec2 n=vec2(textureSize(tLuz,0)); return texture2D(tLuz, ((xz+MITAD)/(2.0*MITAD)*(n-1.0)+0.5)/n); }
-float sombraSol(vec3 p, vec4 l){ return smoothstep(-0.5, 0.9, p.y - l.r); }
+float sombraSol(vec3 p, vec4 l){ float n=texture2D(tNubes, p.xz*0.0021+vec2(uTiempo*0.0032, uTiempo*0.0019)).r; return smoothstep(-0.5, 0.9, p.y - l.r)*(1.0-uNubes*smoothstep(0.46,0.66,n)); }
 vec3 niebla(vec3 c, vec3 p){
   vec3 r = p - cameraPosition; float d = length(r); vec3 v = r/max(d,0.001);
   float k = uNieblaCaida, y0 = cameraPosition.y - uNieblaBase, dy = v.y*d;
@@ -68,6 +71,9 @@ export function adaptar(mat, { mascara = 1, uniformes = {}, vertice, fragmento, 
           vMundo = (modelMatrix * pm).xyz; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMundo;\n${COMUN}`)
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nvec4 luzM = luzMundo(vMundo.xz); float aoM = 1.0;')
+      // Mojado: oscurece lo poroso y deja brillo en lo que mira al cielo.
+      .replace('#include <lights_physical_fragment>', `if(uLluvia>0.01){ float cielo=smoothstep(0.1,0.85,inverseTransformDirection(normal,viewMatrix).y), poro=smoothstep(0.15,0.6,roughnessFactor); diffuseColor.rgb*=mix(1.0,mix(0.92,0.6,poro),uLluvia); roughnessFactor=mix(roughnessFactor,mix(0.42,0.2,cielo),uLluvia*(0.35+0.5*cielo)); }
+        #include <lights_physical_fragment>`)
       .replace('#include <lights_fragment_begin>', luces)
       .replace('#include <aomap_fragment>', `
         float aoT = mix(1.0, luzM.b, smoothstep(9.0, 0.0, vMundo.y - luzM.g)) * aoM;

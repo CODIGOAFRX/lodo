@@ -173,3 +173,9 @@ dialog h2 { font-weight: 900; font-stretch: 122%; font-size: clamp(1.6rem, 4vw, 
   .puesto b { font-size: 3rem; } body.con-tactil .mapa { inset-block-start: 4.6rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } .cuenta.va { animation: none; } }
+
+/* Escritorio: rivales y tiempo en una línea cada uno, para que quepa la lista de modelos en pantallas bajas. */
+@media (min-width: 760px) and (pointer: fine) {
+  #garaje .dificultad { display: block; } #garaje .dificultad legend { float: inline-start; inline-size: 4.6rem; padding-block: .62rem 0; margin: 0; } #garaje .dificultad div { display: grid; } #garaje .dificultad label { min-block-size: 36px; }
+}
+@media (min-width: 760px) and (max-height: 860px) { #garaje .ficha { gap: .5rem; } #garaje .colores div { gap: .4rem .5rem; } #garaje .desc { display: none; } }

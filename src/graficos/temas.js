@@ -1,6 +1,7 @@
 // Aspecto de cada circuito: luz, cielo, niebla y materiales del suelo. Colores en lineal.
 export const TEMAS = {
   canon: {
+    gris: [0.36, 0.38, 0.42],
     sol: [1.0, 0.76, 0.52], solFuerza: 5.2, ambiente: 1.15, exposicion: 1.0,
     medio: [0.4, 0.52, 0.66], horizonte: [0.92, 0.66, 0.46], suelo: [0.26, 0.15, 0.09],
     niebla: [0.56, 0.46, 0.4], nieblaSol: [1.25, 0.82, 0.52], densidad: 0.0010, caida: 0.012,
@@ -21,6 +22,7 @@ export const TEMAS = {
     escalas: [0.30, 0.30, 0.12, 0.25], rocas: ['rock_moss_set_01_0', 'rock_moss_set_01_1', 'rock_moss_set_01_2', 'rock_moss_set_01_0'], rocaTinte: [0.95, 0.98, 0.9], mata: 'shrub_04',
   },
   playa: {
+    gris: [0.5, 0.58, 0.63],
     sol: [1.0, 0.95, 0.86], solFuerza: 5.0, ambiente: 1.05, exposicion: 0.82,
     medio: [0.42, 0.62, 0.78], horizonte: [0.78, 0.88, 0.94], suelo: [0.2, 0.42, 0.46],
     niebla: [0.5, 0.68, 0.8], nieblaSol: [0.95, 0.95, 0.9], densidad: 0.0005, caida: 0.01,
@@ -32,6 +34,7 @@ export const TEMAS = {
     escalas: [0.2, 0.26, 0.12, 0.13], rocas: ['namaqualand_boulder_03', 'namaqualand_boulder_04', 'namaqualand_boulder_05', 'namaqualand_boulder_04'], rocaTinte: [1.05, 1.02, 0.96], mata: 'shrub_04',
   },
   jungla: {
+    gris: [0.4, 0.47, 0.46],
     sol: [1.0, 0.92, 0.76], solFuerza: 5.0, ambiente: 1.05, exposicion: 0.98,
     medio: [0.44, 0.56, 0.56], horizonte: [0.8, 0.86, 0.76], suelo: [0.07, 0.1, 0.04],
     niebla: [0.36, 0.48, 0.42], nieblaSol: [1.0, 0.95, 0.7], densidad: 0.0021, caida: 0.016,
@@ -42,6 +45,7 @@ export const TEMAS = {
     verdeAlto: 1, escalas: [0.30, 0.28, 0.12, 0.30], rocas: ['rock_moss_set_01_0', 'rock_moss_set_01_1', 'rock_moss_set_01_2', 'rock_moss_set_01_0'], rocaTinte: [0.8, 0.92, 0.72], mata: 'selva',
   },
   caldera: {
+    gris: [0.25, 0.225, 0.26],
     sol: [1.0, 0.6, 0.38], solFuerza: 3.8, ambiente: 1.25, exposicion: 1.25,
     medio: [0.19, 0.2, 0.29], horizonte: [0.98, 0.36, 0.16], suelo: [0.07, 0.05, 0.05],
     niebla: [0.15, 0.125, 0.135], nieblaSol: [0.85, 0.4, 0.2], densidad: 0.0011, caida: 0.014,

@@ -2,6 +2,7 @@
 // Es código puro (sin three ni DOM): se ejecuta en un worker y también en los tests con Node.
 import { azar, crearRuido, limitar, mezclar, modulo, suave } from '../util.js';
 import { Camino } from './camino.js';
+import { pantallas } from './senales.js';
 
 export const N = 1537;
 export const CELDA = 0.75;
@@ -397,7 +398,10 @@ function colocarDecorado(c, H, control, dBorde, { principal, alternos }, aguas) 
   const celda = (x, z) => limitar(Math.round((z + MITAD) / CELDA), 0, N - 1) * N + limitar(Math.round((x + MITAD) / CELDA), 0, N - 1);
   const pendiente = (x, z) => Math.hypot(alturaEn(H, x + 1.5, z) - alturaEn(H, x - 1.5, z), alturaEn(H, x, z + 1.5) - alturaEn(H, x, z - 1.5)) / 3;
   const enTajo = (x, z) => (c.tajos ?? []).some((j) => distanciaLinea(j.puntos, x, z) < j.ancho / 2 + 5) || (c.pozo && Math.hypot(x - c.pozo.x, z - c.pozo.z) < c.pozo.r + 4);
-  const enAgua = (x, z) => enTajo(x, z) || (c.mar !== undefined && alturaEn(H, x, z) < c.mar + 0.75) || aguas.some((w) => Math.hypot(x - w.x, z - w.z) < w.largo * 0.7);
+  // Nada delante de las pantallas: ni junto al poste ni en la línea desde la que se leen.
+  const vistas = pantallas({ principal, alternos }).filter((q) => q.tipo === 'lateral').map((q) => { const i = q.cam.idx(q.i - 55); return [q.x, q.z, q.cam.x[i], q.cam.z[i]]; });
+  const tapa = (x, z) => vistas.some(([ax, az, bx, bz]) => { const ux = bx - ax, uz = bz - az, t = limitar(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz), 0, 1); return Math.hypot(x - ax - ux * t, z - az - uz * t) < 4.6 - t * 1.6; });
+  const enAgua = (x, z) => tapa(x, z) || enTajo(x, z) || (c.mar !== undefined && alturaEn(H, x, z) < c.mar + 0.75) || aguas.some((w) => Math.hypot(x - w.x, z - w.z) < w.largo * 0.7);
   const poner = (tipo, x, z, extra = {}) => {
     const o = { tipo, x, z, y: alturaEn(H, x, z), giro: R() * Math.PI * 2, escala: 1, v: (R() * 1000) | 0, ...extra };
     // Lo que queda lejos de la pista solo se ve: a esa distancia ya se reaparece.
@@ -416,7 +420,7 @@ function colocarDecorado(c, H, control, dBorde, { principal, alternos }, aguas) 
     if (Math.abs(x) > MITAD - 20 || Math.abs(z) > MITAD - 20) continue;
     const q = celda(x, z), b = dBorde[q];
     const e = 0.35 + Math.pow(R(), 3.2) * (b > 14 ? 4.4 : b > 6 ? 2 : 0.75);
-    if (b < 1.6 + e * 1.25 || lavaCerca(q) || enTajo(x, z) || pendiente(x, z) > (e > 1.2 ? 0.5 : 1)) continue;
+    if (b < 1.6 + e * 1.25 || lavaCerca(q) || enTajo(x, z) || tapa(x, z) || pendiente(x, z) > (e > 1.2 ? 0.5 : 1)) continue;
     poner('roca', x, z, { escala: e, y: alturaEn(H, x, z) - e * 0.22, radio: e * 0.86, sombra: e > 1.6 ? [e, e * 1.2] : null });
     puestas++;
   }
@@ -465,7 +469,7 @@ function colocarDecorado(c, H, control, dBorde, { principal, alternos }, aguas) 
       poner('bandera', x, z, { giro: g, escala: back ? 0.8 : 1 });
     }
   }
-  // Curvas: neumáticos por fuera y paneles de dirección.
+  // Curvas: neumáticos por fuera.
   let ultimo = -100;
   for (let i = 0; i < principal.n; i++) {
     const k = principal.k[i];
@@ -478,11 +482,6 @@ function colocarDecorado(c, H, control, dBorde, { principal, alternos }, aguas) 
       const q = principal.idx(Math.round(pico + j)), [x, z, g] = enCamino(principal, Math.round(pico + j), lado * (principal.ancho[q] + 2.4));
       if (dBorde[celda(x, z)] < 1.4) continue;
       poner('neumaticos', x, z, { giro: g, radio: 0.62, alto: 1, capas: 2 + ((j * 7) & 1) });
-    }
-    for (const j of [-13, 0, 13]) {
-      const q = principal.idx(pico + j), [x, z, g] = enCamino(principal, pico + j, lado * (principal.ancho[q] + 5));
-      if (dBorde[celda(x, z)] < 3) continue;
-      poner('panel', x, z, { giro: g, sentido: lado });
     }
   }
   // Recta de salida: vallas, carpas, camiones y gradas del festival.

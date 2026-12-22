@@ -3,6 +3,7 @@ import { RAPIER } from './rapier.js';
 import { limitar } from '../util.js';
 import { Estructuras } from './estructuras.js';
 import { N, CELDA, MITAD } from '../mundo/generador.js';
+import { asentar, carriles, pantallas } from '../mundo/senales.js';
 
 export const DT = 1 / 120;
 const FIRMES = { canon: [0.98, 0.8], valle: [0.92, 0.74], caldera: [0.95, 0.76], playa: [0.9, 0.78], jungla: [0.92, 0.72] };
@@ -10,9 +11,9 @@ const FIRMES = { canon: [0.98, 0.8], valle: [0.92, 0.74], caldera: [0.95, 0.76],
 export { iniciarFisica } from './rapier.js';
 
 export class MundoFisico {
-  constructor(datos, tema) {
+  constructor(datos, tema, lluvia = false) {
     this.H = datos.H; this.control = datos.control; this.aguas = datos.aguas; this.mar = datos.mar ?? -1e9; this.tema = tema;
-    [this.mu, this.muFuera] = FIRMES[tema];
+    [this.mu, this.muFuera] = FIRMES[tema].map((x) => x * (lluvia ? 0.87 : 1)); // mojado agarra algo menos
     this.rapier = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     this.rapier.timestep = DT;
     // Rapier espera la matriz por columnas (x) y nosotros la guardamos por filas (z).
@@ -32,6 +33,15 @@ export class MundoFisico {
       else if (o.tipo === 'valla') d = RAPIER.ColliderDesc.cuboid(0.12, 0.6, 2.9).setTranslation(o.x, o.y + 0.6, o.z).setRotation({ x: 0, y: Math.sin(o.giro / 2), z: 0, w: Math.cos(o.giro / 2) });
       else { const a = Math.max(0.6, (o.alto ?? 2) / 2); d = RAPIER.ColliderDesc.cylinder(a, o.radio).setTranslation(o.x, o.y + a, o.z); }
       const k = this.rapier.createCollider(d.setFriction(0.25).setRestitution(o.tipo === 'neumaticos' ? 0.3 : 0.1)); if (o.tipo === 'neumaticos' || o.tipo === 'valla') this.blandos.add(k.handle); else this.duros.add(k.handle);
+    }
+  }
+
+  /** Postes de las pantallas y carriles de aceleración del circuito. */
+  senalizar(caminos) {
+    this.carriles = carriles(caminos); const poste = (x, z, y0, y1, r) => this.blandos.add(this.rapier.createCollider(RAPIER.ColliderDesc.cylinder((y1 - y0) / 2, r).setTranslation(x, (y0 + y1) / 2, z).setFriction(0.2).setRestitution(0.2)).handle);
+    for (const p of pantallas(caminos)) {
+      if (p.tipo === 'portico') { for (const s of [1, -1]) { const x = p.x + Math.cos(p.rumbo) * s * p.ancho, z = p.z - Math.sin(p.rumbo) * s * p.ancho, y = this.altura(x, z); poste(x, z, y - 0.5, y + 6, 0.5); } continue; }
+      const q = asentar(p, (x, z) => this.altura(x, z)); if (q) for (const s of [1, -1]) { const x = q.x + Math.cos(q.giro) * s * 1.75, z = q.z - Math.sin(q.giro) * s * 1.75; poste(x, z, q.suelo - 0.5, q.y + 2.4, 0.16); }
     }
   }
 

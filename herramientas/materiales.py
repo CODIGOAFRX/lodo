@@ -3,7 +3,7 @@
 import json, sys, os, hashlib, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 D = sys.argv[1]; BAJAR = 'bajar' in sys.argv
-TEX = 'red_mud_stones dry_ground_rocks cliff_side gravelly_sand brown_mud_03 brown_mud_rocks_01 rock_face_04 rocky_terrain_02 brown_mud burned_ground_01 terrain_red_01 aerial_beach_01 coast_sand_02 damp_beach_sand rock_face_03 forest_ground_04 forest_leaves_02 mossy_rock pine_bark palm_tree_bark bark_willow_02 metal_plate weathered_brown_planks'.split()
+TEX = 'red_mud_stones dry_ground_rocks cliff_side gravelly_sand brown_mud_03 brown_mud_rocks_01 rock_face_04 rocky_terrain_02 brown_mud burned_ground_01 terrain_red_01 aerial_beach_01 coast_sand_02 damp_beach_sand rock_face_03 forest_ground_04 forest_leaves_02 mossy_rock pine_bark palm_tree_bark bark_willow_02 metal_plate weathered_brown_planks rusty_metal_02'.split()
 HDR = 'qwantani_late_afternoon_puresky kloofendal_48d_partly_cloudy_puresky belfast_sunset_puresky kloppenheim_05_puresky sunflowers_puresky'.split()
 MOD = 'namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_05 rock_09 rock_moss_set_01 shrub_04 wild_rooibos_bush quiver_tree_02 fern_02 anthurium_botany_01 calathea_orbifolia_01 pachira_aquatica_01'.split()
 SOLO_TEX = 'fir_tree_01 grass_medium_01 jacaranda_tree island_tree_02'.split()

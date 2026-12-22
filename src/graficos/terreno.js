@@ -102,7 +102,7 @@ export class Terreno {
           // Charcos: agua marrón en lo más bajo, que se corta con el relieve fino.
           float charco=0.0;
           #ifndef LAVA
-          { float nivel=ctl.a*1.35-0.3-alt*0.42+max(0.0,-rod)*0.5*smoothstep(0.55,0.9,barro)-max(0.0,rod)*0.5; charco=smoothstep(0.12,0.2,nivel)*step(0.5,ny); 
+          { float encharca=uLluvia*(1.0-wRoca)*smoothstep(0.56,0.72,vr2(xz*0.16+40.0)*0.65+vr2(xz*0.47)*0.35)*smoothstep(0.93,0.99,ny)*(0.35+0.65*pista); float nivel=max(ctl.a*1.35-0.3,encharca*1.1-0.42)-alt*0.42+max(0.0,-rod)*0.5*smoothstep(0.55,0.9,barro)-max(0.0,rod)*0.5; charco=smoothstep(0.12,0.2,nivel)*step(0.5,ny); 
             float orilla=smoothstep(-0.12,0.14,nivel)*(1.0-wRoca); rug=mix(rug,0.24,orilla*0.7); col*=1.0-0.42*orilla; mojado=max(mojado,orilla); }
           #endif
           if(wRoca>0.01){
@@ -124,6 +124,7 @@ export class Terreno {
           float det=mix(1.15,0.6,smoothstep(30.0,220.0,dist));
           vec3 nW=vec3(-gr.x-grH.x,1.0,-gr.y-grH.y); nW.xz+=nd*det*1.05; nW+=nRoca*det*1.6; nW=normalize(nW);
           if(charco>0.001){ float t=uTiempo; vec2 on=vec2(vr2(xz*3.1+t*0.7)-vr2(xz*3.1+vec2(0.35,0.0)+t*0.7),vr2(xz*3.1+t*0.7)-vr2(xz*3.1+vec2(0.0,0.35)+t*0.7)); vec3 nA=normalize(vec3(on.x*0.05,1.0,on.y*0.05));
+            if(uLluvia>0.0&&dist<45.0){ vec2 gt=vec2(0.0); for(int k=0;k<2;k++){ vec2 q=xz*(2.6+float(k)*1.3)+float(k)*7.3, ce=floor(q); float fa=vr2(ce*1.7+3.0+float(k)*9.0), tt=uTiempo*1.7+fa*9.0, nn=floor(tt), f2=tt-nn; vec3 hz=azar3(ivec3(ivec2(ce),int(nn)+k*50)); vec2 r2=q-ce-0.25-hz.xy*0.5; float rr=length(r2), on2=sin((rr-f2*0.42)*46.0)*smoothstep(0.09,0.0,abs(rr-f2*0.42))*(1.0-f2); gt+=r2/max(rr,0.02)*on2; } nA=normalize(nA+vec3(gt.x,0.0,gt.y)*0.32*(1.0-smoothstep(20.0,45.0,dist))); }
             nW=normalize(mix(nW,nA,charco)); col=mix(col,uBarroC*0.42,charco); rug=mix(rug,0.045,charco); oc=mix(oc,1.0,charco); }
           #ifdef LAVA
           { float lv=ctl.a*smoothstep(0.75,0.93,ny), fl=uTiempo*0.045; vec2 q=xz*0.32; float a=fbm2(q+vec2(fl,-fl*0.6)), costra=smoothstep(0.42,0.62,fbm2(q*1.35+a*1.6+vec2(-fl,fl*0.7))+(1.0-lv)*0.55);

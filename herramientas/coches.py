@@ -58,6 +58,16 @@ def faldillas(x, zs, w=.24, h=.30, y=.24, mat='pintura2'):
         for z in zs: panel(mat, [[(s * x - w / 2, y + h / 2, z), (s * x + w / 2, y + h / 2, z)], [(s * x - w / 2, y - h / 2, z - .03), (s * x + w / 2, y - h / 2, z - .03)]], grosor=.008)
 def luces_tras(x, y, z, t=(.24, .10), g=12):
     for s in (1, -1): caja('negro', (s * x, y, z + .012), (t[0] + .03, t[1] + .03, .03), .012, (0, -s * g, 0)); caja('piloto', (s * (x + t[0] * .22), y, z), (t[0] * .5, t[1], .03), .012, (0, -s * g, 0)); caja('luz', (s * (x - t[0] * .30), y, z), (t[0] * .32, t[1], .03), .012, (0, -s * g, 0))
+def trasera(y, z, x=.60, yd=.27):
+    # Panel negro de lado a lado con pilotos grandes, matrícula, gancho y difusor con aletas.
+    caja('negro', (0, y, z - .012), (x * 2 + .34, .19, .05), .02, seg=2)
+    for s in (1, -1):
+        caja('piloto', (s * (x + .03), y + .02, z - .042), (.24, .115, .035), .014, (0, -s * 9, 0)); caja('luz', (s * (x - .155), y + .02, z - .044), (.09, .115, .03), .01); caja('negro', (s * (x + .03), y - .065, z - .045), (.24, .016, .03), .003, (0, -s * 9, 0))
+        caja('negro', (s * .74, y - .27, z + .02), (.20, .15, .05), .02, (0, -s * 14, 0)); [caja('metal', (s * .74, y - .30 + k * .04, z - .012), (.16, .008, .02), .002, (0, -s * 14, 0)) for k in range(3)]
+    caja('luz', (0, y - .165, z - .02), (.40, .10, .014), .008); caja('negro', (0, y - .165, z - .016), (.43, .125, .014), .01); junta_x = .52
+    for q in (1, -1): caja('negro', (0, y + .125 * q + .02, z - .004), (junta_x * 2, .008, .012), .002)
+    for k in (-.42, -.21, 0, .21, .42): caja('negro', (k, yd, z - .03), (.016, .13, .24), .004, (-16, 0, 0))
+    caja('pintura2', (.48, yd + .10, z - .06), (.05, .05, .10), .015)
 def arcos(o, zs, y, r, x, w, mat='pintura', a=(12, 168), tor=True):
     """Pasos de rueda cortados con aletín atornillado."""
     for z in zs:
@@ -96,7 +106,7 @@ def lince():
     rejilla((0, .42, 2.035), (.78, .17), 5); rejilla((0, .575, 2.03), (.46, .07), 2); panel('pintura', [[(k * .70, 1.62 - .02 * abs(k), z + .0) for k in (-1, -.5, 0, .5, 1)] for z in (-1.70, -1.84, -1.99)], grosor=.03); panel('pintura2', [[(k * .68, 1.45, z) for k in (-1, 0, 1)] for z in (-1.74, -1.88)], grosor=.02)
     panel('negro', [[(k * .78, .205, 1.98 - .10 * abs(k) ** 2), (k * .80, .195, 2.08 - .12 * abs(k) ** 2)] for k in (-1, -.5, 0, .5, 1)], grosor=.014); caja('negro', (0, .31, -1.93), (1.12, .17, .12), .04); panel('pintura', [[(k * .20, 1.44 + h, z) for k in (-1, -.5, .5, 1)] for z, h in ((-.02, .0), (-.10, .075), (-.45, .06), (-.62, 0))], grosor=.012); caja('negro', (0, 1.475, -.055), (.32, .055, .03), .012)
     for x in (.12, -.12): cil('cromo', (x, .32, -1.8), (x, .32, -2.03), .047, lados=20, bis=.004); cil('negro', (x, .32, -2.0), (x, .32, -2.032), .038, lados=20)
-    luces_tras(.66, .77, -1.905); return cerrar(c)
+    trasera(.77, -1.955); return cerrar(c)
 
 def gato():
     # Grupo B: líneas rectas, aletines cuadrados y toma de techo.

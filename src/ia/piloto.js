@@ -71,6 +71,8 @@ export class Piloto {
         quiere += -Math.sign(lado) * (this.agresivo > 0.72 && pesa > 0.8 ? -1.1 : 1.5);
       }
     }
+    // Los carriles de aceleración tiran de quien los tiene a mano.
+    for (const q of this.carrera.mundo.carriles) { const falta = q.cam === cam ? q.i - seg.i : 1e9; if (falta > -2 && falta < 70 && Math.abs(q.d - miD) < 9 && !frenaTrafico) quiere = mezclar(quiere, q.d, 0.85); }
     // Junto a un tajo o sobre una estructura no hay sitio para florituras.
     let lo = -w, hi = w; const sObj = i * cam.paso;
     for (const x of cam.elementos) {
