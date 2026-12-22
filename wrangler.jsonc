@@ -1,0 +1,18 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "lodo",
+  "compatibility_date": "2026-10-26",
+  "workers_dev": true,
+  // Sólo archivos estáticos: el juego entero se ejecuta en el navegador.
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "routes": [
+    { "pattern": "pedrogomez.dev/proyecto/lodo", "zone_name": "pedrogomez.dev" },
+    { "pattern": "pedrogomez.dev/proyecto/lodo/*", "zone_name": "pedrogomez.dev" },
+    { "pattern": "www.pedrogomez.dev/proyecto/lodo", "zone_name": "pedrogomez.dev" },
+    { "pattern": "www.pedrogomez.dev/proyecto/lodo/*", "zone_name": "pedrogomez.dev" }
+  ]
+}

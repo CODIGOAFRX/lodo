@@ -1,0 +1,23 @@
+{
+  "name": "lodo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Carreras todoterreno con barro, saltos y rivales con IA, en el navegador.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5190 --strictPort",
+    "build": "vite build",
+    "preview": "npx --yes wrangler@4.151.2 dev --port 5191",
+    "deploy": "npm run build && npm test && npx --yes wrangler@4.151.2 deploy",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@fontsource-variable/anybody": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "gltfpack": "^1.3.0",
+    "vite": "^8.4.5"
+  }
+}

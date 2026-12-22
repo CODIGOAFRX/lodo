@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LODO: carreras todoterreno en el navegador</title>
+  <meta name="description" content="Veinticuatro vehículos, cinco circuitos con varias rutas, precipicios, rampas y mucho barro. Carreras todoterreno contra la IA, directamente en el navegador.">
+  <meta name="theme-color" content="#14100d">
+  <link rel="canonical" href="https://www.pedrogomez.dev/proyecto/lodo/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:title" content="LODO: carreras todoterreno en el navegador">
+  <meta property="og:description" content="Veinticuatro vehículos y cinco circuitos con precipicios, rampas y mucho barro.">
+  <meta property="og:url" content="https://www.pedrogomez.dev/proyecto/lodo/">
+  <meta property="og:image" content="https://www.pedrogomez.dev/proyecto/lodo/img/og.jpg">
+  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/icono.svg" type="image/svg+xml">
+</head>
+<body data-pantalla="portada">
+  <canvas id="lienzo" aria-label="Escena de la carrera"></canvas>
+
+  <main id="portada" class="pantalla">
+    <div class="fondos" aria-hidden="true"></div>
+    <h1>LODO</h1>
+    <div class="nivel" aria-live="polite"></div>
+    <form id="f-circuito">
+      <fieldset>
+        <legend class="oculto">Circuito</legend>
+        <div class="circuitos"></div>
+      </fieldset>
+      <div class="ficha-circuito" aria-live="polite">
+        <svg viewBox="-100 -100 200 200" aria-hidden="true"><path class="traza"/><path class="alterna"/><circle r="4.5"/></svg>
+        <p class="resumen"></p>
+        <dl></dl>
+        <button class="principal" type="submit">Elegir vehículo</button>
+      </div>
+    </form>
+    <button class="texto" data-abre="ajustes" type="button">Ajustes y controles</button>
+  </main>
+
+  <section id="garaje" class="pantalla" hidden aria-labelledby="g-nombre">
+    <button class="texto volver" type="button" data-volver>Cambiar de circuito</button>
+    <div class="nivel"></div>
+    <div class="ficha">
+      <h2 id="g-nombre"></h2>
+      <p class="clase"></p>
+      <p class="desc"></p>
+      <dl class="medidas"></dl>
+      <fieldset class="colores"><legend>Pintura</legend><div></div></fieldset>
+      <fieldset class="dificultad"><legend>Rivales</legend><div>
+        <label><input type="radio" name="dif" value="facil"><span>Tranquilos</span></label>
+        <label><input type="radio" name="dif" value="normal"><span>Duros</span></label>
+        <label><input type="radio" name="dif" value="dificil"><span>Salvajes</span></label>
+      </div></fieldset>
+      <button class="principal" type="button" id="correr" disabled>Preparando el circuito</button>
+    </div>
+    <div class="elegir"><fieldset class="clases"><legend class="oculto">Clase</legend><div></div></fieldset>
+    <fieldset class="vehiculos"><legend class="oculto">Modelo</legend><div></div></fieldset></div>
+  </section>
+
+  <section id="hud" class="pantalla" hidden aria-label="Datos de carrera">
+    <div class="puesto"><b>1</b><span>de 10</span></div>
+    <div class="tiempos"><b class="vuelta">Vuelta 1 de 3</b><span class="actual">0:00.0</span><span class="mejor"></span></div>
+    <ol class="cerca" aria-hidden="true"></ol>
+    <svg class="mapa" viewBox="-100 -100 200 200" aria-hidden="true"><path class="borde"/><path class="traza"/><path class="alterna"/><g></g></svg>
+    <div class="motor">
+      <p class="nitro"><b>Nitro</b><kbd>Mayús</kbd><span></span></p>
+      <div class="turbo" role="meter" aria-label="Calor del nitro" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <b class="kmh">0</b><span class="unidad">km/h</span><span class="marcha">1ª</span>
+    </div>
+    <p class="aviso" aria-live="assertive"></p>
+    <p class="cuenta" aria-hidden="true"></p>
+    <dl class="guia"></dl>
+    <button class="pausar" type="button" aria-label="Pausar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+    <div class="tactil" aria-hidden="true">
+      <div class="volante"><i></i></div>
+      <button type="button" data-t="turbo">Nitro</button><button type="button" data-t="freno">Freno</button><button type="button" data-t="gas">Gas</button>
+    </div>
+  </section>
+
+  <section id="final" class="pantalla" hidden aria-labelledby="fin-titulo">
+    <h2 id="fin-titulo"></h2>
+    <p class="detalle"></p>
+    <div class="premio" aria-live="polite"><div class="barra"><i></i></div><p class="sube"></p><ul></ul></div>
+    <table><caption class="oculto">Clasificación</caption><thead><tr><th scope="col">Puesto</th><th scope="col">Piloto</th><th scope="col">Vehículo</th><th scope="col">Tiempo</th><th scope="col">Mejor vuelta</th></tr></thead><tbody></tbody></table>
+    <div class="fila"><button class="principal" type="button" data-repetir>Repetir carrera</button><button class="secundario" type="button" data-salir>Volver al menú</button></div>
+  </section>
+
+  <dialog id="pausa" aria-labelledby="p-t">
+    <h2 id="p-t">En pausa</h2>
+    <form method="dialog" class="lista">
+      <button class="principal" value="seguir" autofocus>Seguir</button>
+      <button class="secundario" value="reaparecer">Volver a la pista</button>
+      <button class="secundario" value="repetir">Reiniciar carrera</button>
+      <button class="secundario" value="ajustes">Ajustes y controles</button>
+      <button class="secundario" value="salir">Salir al menú</button>
+    </form>
+  </dialog>
+
+  <dialog id="ajustes" closedby="any" aria-labelledby="a-t">
+    <h2 id="a-t">Ajustes y controles</h2>
+    <div class="dos">
+      <form method="dialog" class="campos">
+        <fieldset class="calidad"><legend>Calidad gráfica</legend><div>
+          <label><input type="radio" name="calidad" value="baja"><span>Baja</span></label>
+          <label><input type="radio" name="calidad" value="media"><span>Media</span></label>
+          <label><input type="radio" name="calidad" value="alta"><span>Alta</span></label>
+        </div><p class="nota">La resolución se adapta sola para mantener 60 imágenes por segundo.</p></fieldset>
+        <label class="rango">Efectos <input type="range" name="efectos" min="0" max="100"></label>
+        <label class="rango">Música <input type="range" name="musica" min="0" max="100"></label>
+        <fieldset class="conduccion"><legend>Conducción</legend><div>
+          <label><input type="radio" name="ayuda" value="1"><span>Rally</span></label>
+          <label><input type="radio" name="ayuda" value="0.45"><span>Sin ayudas</span></label>
+        </div><p class="nota">Rally contravolantea un poco por ti. Sin ayudas, el derrape es todo tuyo.</p></fieldset>
+        <label class="casilla"><input type="checkbox" name="vibra"> Temblor de cámara</label>
+        <button class="principal" autofocus>Hecho</button>
+      </form>
+      <table class="teclas"><caption>Controles</caption><thead><tr><th scope="col">Acción</th><th scope="col">Teclado</th><th scope="col">Mando</th></tr></thead><tbody>
+        <tr><th scope="row">Acelerar</th><td>W o ↑</td><td>RT</td></tr>
+        <tr><th scope="row">Frenar y marcha atrás</th><td>S o ↓</td><td>LT</td></tr>
+        <tr><th scope="row">Girar</th><td>A D o ← →</td><td>Palanca</td></tr>
+        <tr><th scope="row">Nitro (más velocidad; si lo apuras del todo, se corta hasta enfriarse)</th><td>Mayús</td><td>A</td></tr>
+        <tr><th scope="row">Freno de mano</th><td>Espacio</td><td>X</td></tr>
+        <tr><th scope="row">Cabecear en el aire</th><td>↑ ↓</td><td>Palanca</td></tr>
+        <tr><th scope="row">Cámara</th><td>C</td><td>Y</td></tr>
+        <tr><th scope="row">Mirar atrás</th><td>Q</td><td>LB</td></tr>
+        <tr><th scope="row">Volver a la pista</th><td>R</td><td>B</td></tr>
+        <tr><th scope="row">Pausa</th><td>Esc</td><td>Menú</td></tr>
+      </tbody></table>
+    </div>
+  </dialog>
+  <p id="fallo" hidden></p>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

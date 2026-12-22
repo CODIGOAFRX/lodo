@@ -1,0 +1,10 @@
+node_modules
+dist
+fuentes
+herramientas/salida
+__pycache__
+.playwright
+.playwright-cli
+.wrangler
+.impeccable
+.env*
