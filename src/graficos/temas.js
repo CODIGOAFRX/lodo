@@ -1,6 +1,8 @@
 // Aspecto de cada circuito: luz, cielo, niebla y materiales del suelo. Colores en lineal.
+// `luzMedia` es la luminancia normal de una vuelta: alrededor de ella trabaja la exposición automática.
 export const TEMAS = {
   canon: {
+    luzMedia: 0.15,
     gris: [0.36, 0.38, 0.42],
     sol: [1.0, 0.76, 0.52], solFuerza: 5.2, ambiente: 1.15, exposicion: 1.0,
     medio: [0.4, 0.52, 0.66], horizonte: [0.92, 0.66, 0.46], suelo: [0.26, 0.15, 0.09],
@@ -12,6 +14,7 @@ export const TEMAS = {
     escalas: [0.30, 0.24, 0.115, 0.24], rocas: ['namaqualand_boulder_03', 'namaqualand_boulder_04', 'namaqualand_boulder_05', 'namaqualand_boulder_04'], rocaTinte: [1.0, 0.86, 0.76], mata: 'wild_rooibos_bush',
   },
   valle: {
+    luzMedia: 0.15,
     sol: [1.0, 0.93, 0.82], solFuerza: 4.6, ambiente: 0.95, exposicion: 0.86,
     medio: [0.5, 0.58, 0.65], horizonte: [0.78, 0.81, 0.82], suelo: [0.12, 0.11, 0.07],
     niebla: [0.42, 0.5, 0.58], nieblaSol: [0.8, 0.8, 0.76], densidad: 0.00085, caida: 0.012,
@@ -22,6 +25,7 @@ export const TEMAS = {
     escalas: [0.30, 0.30, 0.12, 0.25], rocas: ['rock_moss_set_01_0', 'rock_moss_set_01_1', 'rock_moss_set_01_2', 'rock_moss_set_01_0'], rocaTinte: [0.95, 0.98, 0.9], mata: 'shrub_04',
   },
   playa: {
+    luzMedia: 0.56,
     gris: [0.5, 0.58, 0.63],
     sol: [1.0, 0.95, 0.86], solFuerza: 5.0, ambiente: 1.05, exposicion: 0.82,
     medio: [0.42, 0.62, 0.78], horizonte: [0.78, 0.88, 0.94], suelo: [0.2, 0.42, 0.46],
@@ -34,8 +38,9 @@ export const TEMAS = {
     escalas: [0.2, 0.26, 0.12, 0.13], rocas: ['namaqualand_boulder_03', 'namaqualand_boulder_04', 'namaqualand_boulder_05', 'namaqualand_boulder_04'], rocaTinte: [1.05, 1.02, 0.96], mata: 'shrub_04',
   },
   jungla: {
+    luzMedia: 0.14,
     gris: [0.4, 0.47, 0.46],
-    sol: [1.0, 0.92, 0.76], solFuerza: 5.0, ambiente: 1.05, exposicion: 0.98,
+    sol: [1.0, 0.92, 0.76], solFuerza: 5.0, ambiente: 1.05, exposicion: 1.12,
     medio: [0.44, 0.56, 0.56], horizonte: [0.8, 0.86, 0.76], suelo: [0.07, 0.1, 0.04],
     niebla: [0.36, 0.48, 0.42], nieblaSol: [1.0, 0.95, 0.7], densidad: 0.0021, caida: 0.016,
     barro: [0.15, 0.07, 0.034], roca: [0.15, 0.16, 0.12], roca2: [0.26, 0.28, 0.2], seco: [0.075, 0.11, 0.03], lejos: [0.05, 0.085, 0.028],
@@ -45,8 +50,9 @@ export const TEMAS = {
     verdeAlto: 1, escalas: [0.30, 0.28, 0.12, 0.30], rocas: ['rock_moss_set_01_0', 'rock_moss_set_01_1', 'rock_moss_set_01_2', 'rock_moss_set_01_0'], rocaTinte: [0.8, 0.92, 0.72], mata: 'selva',
   },
   caldera: {
+    luzMedia: 0.048,
     gris: [0.25, 0.225, 0.26],
-    sol: [1.0, 0.6, 0.38], solFuerza: 3.8, ambiente: 1.25, exposicion: 1.25,
+    sol: [1.0, 0.6, 0.38], solFuerza: 3.8, ambiente: 1.5, exposicion: 1.85,
     medio: [0.19, 0.2, 0.29], horizonte: [0.98, 0.36, 0.16], suelo: [0.07, 0.05, 0.05],
     niebla: [0.15, 0.125, 0.135], nieblaSol: [0.85, 0.4, 0.2], densidad: 0.0011, caida: 0.014,
     barro: [0.04, 0.036, 0.035], roca: [0.045, 0.045, 0.05], roca2: [0.105, 0.098, 0.1], seco: [0.05, 0.049, 0.052], lejos: [0.052, 0.049, 0.053],

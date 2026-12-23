@@ -8,6 +8,8 @@ import { availableParallelism } from 'node:os';
 
 const filtro = process.argv[2] ?? '', T = 'fuentes/texturas', tareas = [];
 const SUELOS = 'red_mud_stones dry_ground_rocks cliff_side gravelly_sand brown_mud_03 brown_mud_rocks_01 rock_face_04 rocky_terrain_02 brown_mud burned_ground_01 terrain_red_01 aerial_beach_01 coast_sand_02 damp_beach_sand rock_face_03 forest_ground_04 forest_leaves_02 mossy_rock'.split(' ');
+// Oclusión (R), rugosidad (G) y metal (B) en una sola imagen 4:4:4, para que los canales no se mezclen.
+const arm = (sal, ao, rug, t) => ff(sal, '-i', ao ?? rug, '-i', rug, '-filter_complex', `[0]scale=${t}:${t},setsar=1,format=gray${ao ? '' : ',geq=lum=255'}[r];[1]scale=${t}:${t},setsar=1,format=gray,split[g][x];[x]geq=lum=0[b];[g][b][r]mergeplanes=0x001020:gbrp,format=yuvj444p[o]`, '-map', '[o]', '-q:v', 4);
 const ROCAS = 'namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_05 rock_09 rock_moss_set_01 quiver_tree_02'.split(' ');
 const MODELOS = 'moto125 moto250 moto450 motoraid quad400 quad4x4 quad700 coyote escarabajo chacal lince gato halcon nomada centella coloso ranchera cabra mamut acorazado siroco titan rayo cantera'.split(' ');
 for (const d of ['mat/suelo', 'mat/cielo', 'mat/hoja', 'mat/roca', 'mat/planta', 'modelos', 'img']) mkdirSync(`public/${d}`, { recursive: true });
@@ -23,8 +25,9 @@ for (const n of SUELOS) {
   ff(`mat/suelo/${n}_n.jpg`, '-i', f('normal'), '-i', f('rug'), '-filter_complex', `[0]${m(2048)},format=gbrp,extractplanes=r+g[r][g];[1]${m(2048)},format=gray[b];[g][b][r]mergeplanes=0x001020:gbrp,format=yuvj444p[o]`, '-map', '[o]', '-q:v', 5);
   ff(`mat/suelo/${n}_h.jpg`, '-i', f('alt'), '-i', f('ao'), '-filter_complex', `[0]${m(1024)},format=gray,split[r][x];[1]${m(1024)},format=gray[g];[g][x][r]mergeplanes=0x001020:gbrp,format=yuvj444p[o]`, '-map', '[o]', '-q:v', 4);
 }
-for (const [n, t] of [['metal_plate', 1024], ['weathered_brown_planks', 1024], ['pine_bark', 512], ['palm_tree_bark', 512], ['bark_willow_02', 512], ['rusty_metal_02', 1024]]) { webp(`mat/hoja/${n}_c.webp`, `${T}/${n}/color.jpg`, t, 78); webp(`mat/hoja/${n}_n.webp`, `${T}/${n}/normal.jpg`, t, 82); }
+for (const [n, t] of [['metal_plate', 1024], ['weathered_brown_planks', 1024], ['pine_bark', 512], ['palm_tree_bark', 512], ['bark_willow_02', 512], ['rusty_metal_02', 1024]]) { webp(`mat/hoja/${n}_c.webp`, `${T}/${n}/color.jpg`, t, 78); webp(`mat/hoja/${n}_n.webp`, `${T}/${n}/normal.jpg`, t, 82); arm(`mat/hoja/${n}_arm.jpg`, `${T}/${n}/ao.jpg`, `${T}/${n}/rug.jpg`, t); }
 for (const n of ROCAS) for (const [m, s, q] of [['diff', 'c', 80], ['nor_gl', 'n', 84]]) webp(`mat/roca/${n}_${s}.webp`, `fuentes/modelos/${n}/textures/${n}_${m}_1k.jpg`, 1024, q);
+for (const n of ROCAS) { const t = `fuentes/modelos/${n}/textures/${n}`; if (n === 'rock_moss_set_01') arm(`mat/roca/${n}_arm.jpg`, null, `${t}_rough_1k.jpg`, 1024); else ff(`mat/roca/${n}_arm.jpg`, '-i', `${t}_arm_1k.jpg`, '-vf', 'format=yuvj444p', '-q:v', 4); }
 for (const [n, f] of [['fern_02', 'fern_02'], ['anthurium_botany_01', 'anthurium_botany_01'], ['calathea_orbifolia_01', 'calathea_orbifolia_01'], ['pachira_aquatica_01', 'pachira_aquatica_01_leaves']]) webp(`mat/planta/${n}.webp`, `fuentes/modelos/${n}/textures/${f}_diff_1k.jpg`, 512, 82);
 for (const n of ['canon', 'valle', 'caldera', 'playa', 'jungla']) tareas.push([`img/${n}.webp`, async () => copyFileSync(`fuentes/portadas/${n}.webp`, `public/img/${n}.webp`)]);
 

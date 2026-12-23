@@ -74,11 +74,11 @@ function texLibrea(c1, c2, semilla) {
 }
 
 function crearMaterial(u, rueda, cristal = false) {
-  const m = adaptar(new THREE.MeshStandardMaterial(cristal ? { roughness: 0.05, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : { roughness: 0.5, metalness: 0 }), {
-    clave: `coche-${cristal ? 2 : rueda ? 1 : 0}`, mascara: 0, uniformes: u,
+  const m = adaptar(new (rueda || cristal ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial)(cristal ? { roughness: 0.05, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : rueda ? { roughness: 0.5, metalness: 0 } : { roughness: 0.5, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 }), {
+    clave: `coche-${cristal ? 2 : rueda ? 1 : 0}`, coche: 'uIdCoche', uniformes: u,
     vertice: (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aBase; attribute vec3 aPbr; varying vec4 vBase; varying vec3 vPbr, vLocal, vNL; varying vec2 vUvC;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBase=aBase; vPbr=aPbr; vLocal=position; vNL=normal; vUvC=uv;'); },
-    fragmento: (s) => { s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${RUIDO}
-      varying vec4 vBase; varying vec3 vPbr, vLocal, vNL; varying vec2 vUvC; uniform vec3 uPintura, uPintura2, uBarroColor, uPolvo; uniform float uBarro, uMojado, uQuemado, uFrenando, uFaros, uAltoM; uniform sampler2D tCalca, tLibrea; uniform vec4 uCaja; uniform float uMedio;
+    fragmento: (s) => { s.fragmentShader = s.fragmentShader.replace('void main() {', 'float fino(vec3 p, vec3 w){ return texture2D(tNubes,p.zy).r*w.x+texture2D(tNubes,p.xz).r*w.y+texture2D(tNubes,p.xy).r*w.z; }\nvoid main() {').replace('#include <common>', `#include <common>\n${RUIDO}
+      varying vec4 vBase; varying vec3 vPbr, vLocal, vNL; varying vec2 vUvC; uniform vec3 uPintura, uPintura2, uBarroColor, uPolvo; uniform float uBarro, uMojado, uQuemado, uFrenando, uFaros, uAltoM; uniform sampler2D tCalca, tLibrea; uniform vec4 uCaja; uniform float uMedio, uIdCoche;
       vec3 vP3; float nB(vec3 p){ return vr3(p*2.6)*0.5+vr3(p*7.3+3.0)*0.3+vr3(p*19.0)*0.2; }`)
       .replace('#include <map_fragment>', `
         int tipo=int(vBase.a+0.5); vec3 col=vBase.rgb; float me=vPbr.x, ru=vPbr.y; vec3 emi=vec3(0.0);
@@ -88,6 +88,10 @@ function crearMaterial(u, rueda, cristal = false) {
         else if(tipo==6) col=texture2D(tCalca,vUvC).rgb;
         else if(tipo==4) emi=vec3(1.0,0.95,0.86)*uFaros*1.5; else if(tipo==5) emi=vec3(1.0,0.03,0.02)*(0.25+uFrenando*5.0);
         aoM=vPbr.z*vPbr.z;
+        // Barniz sobre la pintura, con escamas metálicas que brillan de cerca; el resto lleva grano fino en la normal y la rugosidad.
+        float capa=(tipo==1||tipo==2||tipo==8)?1.0:0.0, capaR=0.045, cercaC=smoothstep(16.0,4.0,length(vViewPosition)); vec3 wT=abs(vNL); wT=wT*wT*wT; wT/=wT.x+wT.y+wT.z+1e-4; vec3 escama=vec3(0.0); float gF=0.5;
+        if(capa>0.5){ float cl=max(col.r,max(col.g,col.b)), sa=cl-min(col.r,min(col.g,col.b)); me=max(me,0.42*smoothstep(0.08,0.45,sa)); ru=0.42; capaR+=0.10*smoothstep(0.45,0.7,fino(vLocal*0.23,wT)); if(cercaC>0.01) { float gr=640.0, px=length(fwidth(vLocal))*gr; escama=(azar3(ivec3(floor(vLocal*gr)))-0.5)*0.16*cercaC*smoothstep(3.0,0.7,px); } }
+        else if(tipo!=4&&tipo!=5&&tipo!=3){ float g1=fino(vLocal*0.9+0.2,wT); gF=cercaC>0.01?fino(vLocal*5.3,wT):0.5; ru=clamp(ru*mix(0.72,1.32,smoothstep(0.32,0.68,g1*0.55+gF*0.45)),0.05,1.0); col*=mix(0.86,1.12,g1); }
         // Barro: sube desde los bajos, en pegotes con relieve; el fresco brilla y el viejo se agrieta.
         vec3 nBarro=vec3(0.0); float barro=0.0;
         { float n=nB(vLocal), bajo=${rueda ? '0.62' : '1.0-smoothstep(0.1,uAltoM,vLocal.y)'}; float cara=${rueda ? '0.0' : 'max(0.0,-vNL.z)*0.16+max(0.0,vNL.y)*0.03+max(0.0,-vNL.y)*0.3'};
@@ -95,14 +99,17 @@ function crearMaterial(u, rueda, cristal = false) {
           barro=smoothstep(um,um+0.075,cu); float pel=smoothstep(um-0.42,um+0.05,cu)*min(1.0,uBarro*1.7)*(tipo==3?0.3:0.62);
           float gro=smoothstep(um,um+0.3,cu); vec3 cb=uBarroColor*mix(1.55,0.95,gro)*(0.8+0.5*vr3(vLocal*31.0)); cb=mix(cb,uPolvo*0.62,(1.0-uMojado)*0.4);
           col=mix(col,uPolvo*0.62,pel*(1.0-uMojado*0.6)); ru=mix(ru,0.88,pel); me*=1.0-pel*0.85; col=mix(col,cb,barro); me*=1.0-barro; ru=mix(ru,mix(0.9,0.36,uMojado*(0.5+0.5*gro)),barro); emi*=1.0-barro*0.92;
-          float e=0.012; vec3 g=vec3(nB(vLocal+vec3(e,0,0))-n,nB(vLocal+vec3(0,e,0))-n,nB(vLocal+vec3(0,0,e))-n)/e; nBarro=-g*0.05*barro; }
-        ru=mix(ru,ru*0.45,uMojado*(1.0-barro)*0.6);
+          if(barro>0.02&&length(vViewPosition)<22.0){ float e=0.012; vec3 g=vec3(nB(vLocal+vec3(e,0,0))-n,nB(vLocal+vec3(0,e,0))-n,nB(vLocal+vec3(0,0,e))-n)/e; nBarro=-g*0.05*barro; } }
+        ru=mix(ru,ru*0.45,uMojado*(1.0-barro)*0.6); float sucia=max(barro,smoothstep(0.1,0.9,uBarro)*0.35*(1.0-uMojado*0.6)); capa*=1.0-barro; capaR=mix(capaR,0.5,sucia); capa*=1.0-uQuemado; escama*=1.0-barro;
         { float q=uQuemado*smoothstep(0.1,0.55,nB(vLocal*0.8+4.0)+uQuemado*0.4); col=mix(col,vec3(0.012),q); ru=mix(ru,0.95,q); me*=1.0-q; emi*=1.0-uQuemado; emi+=vec3(3.0,0.6,0.08)*pow(vr3(vLocal*6.0+uTiempo*0.6),5.0)*uQuemado*1.6; }
         diffuseColor.rgb=col; totalEmissiveRadiance=emi; ${cristal ? 'diffuseColor.a=mix(0.42,0.97,max(barro,uQuemado)); ' : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ru,0.04,1.0);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me;')
-      .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+normalize(normalMatrix[0])*nBarro.x+normalize(normalMatrix[1])*nBarro.y+normalize(normalMatrix[2])*nBarro.z);')
+      .replace('#include <normal_fragment_maps>', '#ifdef USE_CLEARCOAT\nvec3 clearcoatNormal;\n#endif\nnormal=normalize(normal+normalize(normalMatrix[0])*nBarro.x+normalize(normalMatrix[1])*nBarro.y+normalize(normalMatrix[2])*nBarro.z);\n#ifdef USE_CLEARCOAT\nclearcoatNormal=normal;\n#endif\nnormal=normalize(normal+escama); if(gF!=0.5){ vec3 a=dFdx(-vViewPosition), b=dFdy(-vViewPosition), r1=cross(b,normal), r2=cross(normal,a); float d=dot(a,r1), h=gF*0.0022*cercaC*(1.0-barro); vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); normal=normalize(abs(d)*normal-clamp(g,-abs(d),abs(d))); }')
+      .replace('#include <clearcoat_normal_fragment_begin>', '')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat=capa; material.clearcoatRoughness=max(capaR,0.0525);\n#endif')
       .replace('#include <common>', '#include <common>\nuniform mat3 normalMatrix;'); },
   });
+  if (rueda) (m.defines ??= {}).SIN_REFLEJO = 1;
   return m;
 }
 
@@ -114,7 +121,7 @@ const TIJA = new THREE.Vector3(0, 1.02, 0.455), BUJE = new THREE.Vector3(0, 0.35
 export class CocheVisual {
   constructor(piezas, f, { colores, dorsal, nombre, tema, semilla = dorsal }) {
     this.f = f; this.grupo = new THREE.Group(); const b = piezas.cuerpo.boundingBox;
-    this.u = { uPintura: { value: new THREE.Color(colores[0]) }, uPintura2: { value: new THREE.Color(colores[1]) }, uPolvo: { value: new THREE.Vector3(...tema.polvo) }, uBarro: { value: 0.08 }, uMojado: { value: 0 }, uQuemado: { value: 0 }, uFrenando: { value: 0 }, uFaros: { value: 1.5 }, uAltoM: { value: b.max.y * 0.72 }, tCalca: { value: texCalca(dorsal, colores[0], colores[1], nombre) }, tLibrea: { value: texLibrea(colores[0], colores[1], semilla) }, uCaja: { value: new THREE.Vector4(b.min.z, b.max.z, Math.max(b.min.y, 0.2), b.max.y) }, uMedio: { value: Math.max(b.max.x, 0.3) } };
+    this.u = { uIdCoche: { value: 0 }, uPintura: { value: new THREE.Color(colores[0]) }, uPintura2: { value: new THREE.Color(colores[1]) }, uPolvo: { value: new THREE.Vector3(...tema.polvo) }, uBarro: { value: 0.08 }, uMojado: { value: 0 }, uQuemado: { value: 0 }, uFrenando: { value: 0 }, uFaros: { value: 1.5 }, uAltoM: { value: b.max.y * 0.72 }, tCalca: { value: texCalca(dorsal, colores[0], colores[1], nombre) }, tLibrea: { value: texLibrea(colores[0], colores[1], semilla) }, uCaja: { value: new THREE.Vector4(b.min.z, b.max.z, Math.max(b.min.y, 0.2), b.max.y) }, uMedio: { value: Math.max(b.max.x, 0.3) } };
     this.mat = crearMaterial(this.u, false); this.matR = crearMaterial({ ...this.u }, true); this.matV = piezas.vidrio ? crearMaterial(this.u, false, true) : null;
     const malla = (n, m) => { const o = new THREE.Mesh(piezas[n], m); o.castShadow = o.receiveShadow = true; return o; };
     this.lejos = malla('cuerpo_l', this.mat); this.nodos = {}; this.grupo.add(this.lejos);
@@ -152,9 +159,10 @@ export class CocheVisual {
   }
   /** Coloca los brazos y amortiguadores que unen chasis y ruedas. */
   brazos(inst, i) {
+    const id = inst.geometry.attributes.aId;
     if (this.f.dosRuedas) return i;
     this.grupo.updateMatrix();
-    const poner = (a, b, r) => { D.copy(b).sub(a); const l = D.length(); M.compose(P2.copy(a).add(b).multiplyScalar(0.5), Q2.setFromUnitVectors(AR, D.divideScalar(l)), S.set(r, l, r)); inst.setMatrixAt(i++, M.premultiply(this.grupo.matrix)); S.set(1, 1, 1); };
+    const poner = (a, b, r) => { D.copy(b).sub(a); const l = D.length(); M.compose(P2.copy(a).add(b).multiplyScalar(0.5), Q2.setFromUnitVectors(AR, D.divideScalar(l)), S.set(r, l, r)); id.setX(i, this.u.uIdCoche.value); inst.setMatrixAt(i++, M.premultiply(this.grupo.matrix)); S.set(1, 1, 1); };
     const e = this.f.masa > 1000 ? 1.25 : 0.8, a = this.ta ??= new THREE.Vector3(), b = this.tb ??= new THREE.Vector3();
     for (const w of this.ruedas) {
       const r = w.r, s = w.lado, y0 = r.radio, buje = Math.abs(r.x) - r.ancho * 0.3;
@@ -173,6 +181,9 @@ export class CocheVisual {
 }
 
 export function crearBrazos(max) {
-  const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8), adaptar(new THREE.MeshStandardMaterial({ color: '#7d7f84', metalness: 0.8, roughness: 0.45 }), { clave: 'brazo', mascara: 0 }), max);
+  const g = new THREE.CylinderGeometry(1, 1, 1, 8); g.setAttribute('aId', new THREE.InstancedBufferAttribute(new Float32Array(max), 1).setUsage(THREE.DynamicDrawUsage));
+  const m = new THREE.InstancedMesh(g, adaptar(new THREE.MeshStandardMaterial({ color: '#8b8d92', metalness: 0.9, roughness: 0.34 }), { clave: 'brazo', coche: 'vId',
+    vertice: (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aId; varying float vId;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvId=aId;'); },
+    fragmento: (s) => { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vId;'); } }), max);
   m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; return m;
 }

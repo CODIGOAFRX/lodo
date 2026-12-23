@@ -1,21 +1,21 @@
-// Todo el sonido se sintetiza: motores, firme, golpes, agua, explosiones y una base musical.
+// Todo el sonido se sintetiza: motores, firme, golpes, agua, explosiones y lluvia.
 import { limitar } from '../util.js';
 
 export class Sonido {
-  constructor() { this.vol = { efectos: 0.8, musica: 0.45 }; this.voces = []; }
+  constructor() { this.vol = { efectos: 0.8 }; this.voces = []; }
 
   /** El navegador exige un gesto del usuario para arrancar el audio. */
   async iniciar() {
     if (this.ctx) { if (this.ctx.state === 'suspended') await this.ctx.resume(); return; }
     const C = window.AudioContext ?? window.webkitAudioContext; if (!C) return; const x = (this.ctx = new C({ latencyHint: 'interactive' }));
-    const com = x.createDynamicsCompressor(); com.threshold.value = -14; com.ratio.value = 5; com.connect(x.destination); this.fx = x.createGain(); this.mu = x.createGain(); this.fx.connect(com); this.mu.connect(com); this.volumen();
+    const com = x.createDynamicsCompressor(); com.threshold.value = -14; com.ratio.value = 5; com.connect(x.destination); this.fx = x.createGain(); this.fx.connect(com); this.volumen();
     const n = x.sampleRate * 2, b = (this.ruidoB = x.createBuffer(1, n, x.sampleRate)), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.capas = { viento: this.#capa('bandpass', 500, 0.5), firme: this.#capa('lowpass', 420, 0.7), lodo: this.#capa('bandpass', 260, 0.9), grava: this.#capa('highpass', 2200, 0.6), agua: this.#capa('bandpass', 1400, 0.5), turbo: this.#capa('bandpass', 700, 0.8), lluvia: this.#capa('highpass', 1500, 0.4), goteo: this.#capa('bandpass', 380, 0.5) };
     this.llover(this.llueve);
     try { await x.audioWorklet.addModule(new URL('./motor.worklet.js', import.meta.url)); this.conMotor = true; } catch (e) { console.warn('Sin sonido de motor', e); }
     if (this.pend) this.motores(this.pend);
   }
-  volumen(v) { Object.assign(this.vol, v); if (!this.ctx) return; const t = this.ctx.currentTime; this.fx.gain.setTargetAtTime(this.callado ? 0 : this.vol.efectos, t, 0.05); this.mu.gain.setTargetAtTime(this.vol.musica * (this.callado ? 0.35 : 0.6), t, 0.1); }
+  volumen(v) { Object.assign(this.vol, v); if (!this.ctx) return; const t = this.ctx.currentTime; this.fx.gain.setTargetAtTime(this.callado ? 0 : this.vol.efectos, t, 0.05); }
   callar(si) { this.callado = si; this.volumen(); }
 
   #ruido() { const s = this.ctx.createBufferSource(); s.buffer = this.ruidoB; s.loop = true; s.loopStart = Math.random(); return s; }
@@ -51,25 +51,4 @@ export class Sonido {
   explota(d) { const g = limitar(1.3 / (1 + d * 0.05), 0, 1); this.#golpe({ f: 85, f1: 24, dur: 1.5, v: 0.9 * g, ruido: 0.95 * g, corte: 1900 }); this.#golpe({ f: 0.1, dur: 0.5, v: 0, ruido: 0.6 * g, corte: 6000 }); }
   cuenta(n) { this.#golpe({ f: n ? 392 : 784, f1: n ? 390 : 780, dur: n ? 0.28 : 0.8, v: 0.3, ruido: 0, tipo: 'square' }); }
   toque() { this.#golpe({ f: 240, f1: 170, dur: 0.05, v: 0.12, ruido: 0.05, corte: 2400, tipo: 'triangle' }); }
-
-  /** Secuenciador: batería, bajo distorsionado y acordes de quinta. */
-  musica(si) {
-    clearInterval(this.reloj); this.reloj = null; if (!si || !this.ctx) return; const x = this.ctx, paso = 60 / 148 / 4; let i = 0, t = x.currentTime + 0.1;
-    if (!this.dist) { this.dist = x.createWaveShaper(); const c = new Float32Array(1024); for (let k = 0; k < 1024; k++) c[k] = Math.tanh((k / 512 - 1) * 5); this.dist.curve = c; this.dist.oversample = '2x'; this.fil = x.createBiquadFilter(); this.fil.type = 'lowpass'; this.fil.frequency.value = 1500; this.gd = x.createGain(); this.gd.gain.value = 0.2; this.dist.connect(this.fil).connect(this.gd).connect(this.mu); }
-    const nota = (f, a, d, v, det = 0) => { const o = x.createOscillator(), g = x.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; g.gain.setValueAtTime(v, a); g.gain.setTargetAtTime(0, a + d * 0.75, 0.02); o.connect(g).connect(this.dist); o.start(a); o.stop(a + d + 0.1); };
-    const RAIZ = [41.2, 41.2, 49, 36.7, 41.2, 41.2, 55, 49], B = 'x..x..x.x..x.xx.', K = 'x..x..x...x..x..', K2 = 'x.x...x..x.x..x.', S = '....x.......x..x', S2 = '....x..x.x..x...';
-    const da = (fn) => { const r = t - x.currentTime; fn(Math.max(0, r)); };
-    this.reloj = setInterval(() => {
-      while (t < x.currentTime + 0.25) {
-        const s = i % 16, c = Math.floor(i / 16), fr = c % 16, r = RAIZ[c % 8], limpio = fr >= 12 && fr < 14;
-        if (!limpio || s % 8 === 0) { if ((c % 2 ? K2 : K)[s] === 'x') da((q) => this.#golpe({ f: 150, f1: 42, dur: 0.17, v: 0.85, ruido: 0.12, corte: 2500, t: q, sal: this.mu })); }
-        if ((c % 4 === 3 ? S2 : S)[s] === 'x' && !limpio) da((q) => this.#golpe({ f: 210, f1: 140, dur: 0.16, v: 0.3, ruido: 0.55, corte: 7000, t: q, sal: this.mu, tipo: 'triangle' }));
-        if (s % 2 === 0) da((q) => this.#hh(q, s % 4 === 2 ? 0.13 : 0.07));
-        if (B[s] === 'x') nota(r * (s === 13 ? 1.5 : 1), t, paso * 1.5, 0.5);
-        if (fr >= 4 && !limpio && (s === 0 || s === 6 || s === 11)) for (const m of [2, 3, 4]) { nota(r * m, t, paso * (s === 0 ? 5 : 3), 0.13, 7); nota(r * m, t, paso * (s === 0 ? 5 : 3), 0.13, -8); }
-        this.fil.frequency.setTargetAtTime(limpio ? 420 : 1300 + 900 * ((fr % 4) / 4), t, 0.1); t += paso; i++;
-      }
-    }, 60);
-  }
-  #hh(t, v) { const x = this.ctx, a = x.currentTime + t, s = this.#ruido(), f = x.createBiquadFilter(), g = x.createGain(); f.type = 'highpass'; f.frequency.value = 7500; g.gain.setValueAtTime(v, a); g.gain.exponentialRampToValueAtTime(0.001, a + 0.05); s.connect(f).connect(g).connect(this.mu); s.start(a, Math.random()); s.stop(a + 0.06); }
 }

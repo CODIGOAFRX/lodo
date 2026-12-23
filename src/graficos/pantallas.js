@@ -47,7 +47,7 @@ function materialLED(tex) {
         vec3 celda(vec2 u, float k, vec2 dx, vec2 dy){ u=clamp(u,vec2(0.012),vec2(0.988)); return textureGrad(tLam,(vec2(mod(k,4.0),3.0-floor(k*0.25))+u)*0.25,dx*0.25,dy*0.25).rgb; } // el tamaño del píxel se toma de la pantalla, no de la rejilla de LED`)
         .replace('#include <map_fragment>', `
         float sem=vPan.y, T=uTiempo; vec2 red=vec2(112.0,63.0)*vPan.w; // aPan: dibujo, semilla, desfile, densidad
-        float nitido=1.0-smoothstep(0.18,0.42,max(fwidth(vPu.x)*red.x,fwidth(vPu.y)*red.y)); vec2 ce=(floor(vPu*red)+0.5)/red, u=mix(vPu,ce,nitido);
+        float nitido=1.0-smoothstep(0.10,0.26,max(fwidth(vPu.x)*red.x,fwidth(vPu.y)*red.y)); vec2 ce=(floor(vPu*red)+0.5)/red, u=mix(vPu,ce,nitido);
         float corte=step(0.975,azar3(ivec3(int(floor(vPu.y*21.0)),int(floor(T*9.0)),int(sem*97.0))).x)*step(0.74,vr2(vec2(T*0.6,sem*31.0))); float des=corte*(azar3(ivec3(int(floor(T*9.0)),int(floor(vPu.y*21.0)),5)).y-0.5)*0.24; u.x+=des;
         if(abs(vPan.z)>0.001) u.x=fract(u.x+T*vPan.z);
         float ab=0.0022+abs(des)*0.12; vec2 dx=dFdx(vPu), dy=dFdy(vPu); vec3 luzL=vec3(celda(u+vec2(ab,0.0),vPan.x,dx,dy).r,celda(u,vPan.x,dx,dy).g,celda(u-vec2(ab,0.0),vPan.x,dx,dy).b); luzL+=vec3(0.010,0.012,0.018);
@@ -119,8 +119,8 @@ function portico(p, yi, yd, y) {
 }
 
 /** Construye las pantallas y los carriles de un circuito. `altura(x, z)` da el terreno. */
-export async function crearPantallas(caminos, altura, { oxido, oxidoN }) {
-  const grupo = new THREE.Group(), lista = pantallas(caminos), tex = await lamina(lista, caminos.alternos), led = materialLED(tex), hierro = adaptar(new THREE.MeshStandardMaterial({ map: oxido, normalMap: oxidoN, vertexColors: true, color: new THREE.Color(2.1, 2.1, 2.1), roughness: 0.72, metalness: 0.35 }), { clave: 'hierro' }), suelo = materialCarril(), gs = [];
+export async function crearPantallas(caminos, altura, { oxido, oxidoN, oxidoA }) {
+  const grupo = new THREE.Group(), lista = pantallas(caminos), tex = await lamina(lista, caminos.alternos), led = materialLED(tex), hierro = adaptar(new THREE.MeshStandardMaterial({ map: oxido, normalMap: oxidoN, roughnessMap: oxidoA, vertexColors: true, color: new THREE.Color(2.1, 2.1, 2.1), roughness: 1, metalness: 0.35 }), { clave: 'hierro' }), suelo = materialCarril(), gs = [];
   const lat = lista.filter((p) => p.tipo === 'lateral').map((p) => asentar(p, altura)).filter(Boolean), por = lista.filter((p) => p.tipo === 'portico'), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
   const g = poste(), postes = new THREE.InstancedMesh(g, hierro, lat.length), plano = new THREE.PlaneGeometry(1, 1), pan = new THREE.InstancedMesh(plano, led, lat.length + por.length), a = new Float32Array((lat.length + por.length) * 4); gs.push(g, plano);
   const dato = (i, p, den) => { const k = DIBUJOS.indexOf(p.dibujo), desfila = { izquierda: 0.22, derecha: -0.22, 'cerrada-izquierda': 0.34, 'cerrada-derecha': -0.34 }[p.dibujo] ?? 0; a.set([k, ((i * 0.618) % 1) + 0.01, desfila, den], i * 4); };
@@ -131,5 +131,5 @@ export async function crearPantallas(caminos, altura, { oxido, oxidoN }) {
   const tiras = carriles(caminos).map((c) => { const n = 30, k = 4, t = new THREE.PlaneGeometry(1, 1, k, n), p = t.attributes.position, u = t.attributes.uv; for (let i = 0; i < p.count; i++) { const l = u.getY(i) * CARRIL.largo, w = (u.getX(i) - 0.5) * CARRIL.ancho, x = c.x + c.sen * l + c.cos * w, z = c.z + c.cos * l - c.sen * w; p.setXYZ(i, x, altura(x, z) + 0.06, z); } t.setIndex(Array.from(t.index.array).reduce((o, _, i, q) => (i % 3 ? o : (o.push(q[i], q[i + 2], q[i + 1]), o)), [])); t.computeVertexNormals(); return t; });
   if (tiras.length) { const t = mergeGeometries(tiras), m = new THREE.Mesh(t, suelo); gs.push(t); m.receiveShadow = true; m.renderOrder = 2; grupo.add(m); }
   for (const m of [postes, pan]) { m.castShadow = m.receiveShadow = m === postes; m.computeBoundingSphere(); grupo.add(m); }
-  return { grupo, liberar() { gs.forEach((q) => q.dispose()); [led, hierro, suelo].forEach((m) => m.dispose()); [tex, oxido, oxidoN].forEach((q) => q.dispose()); postes.dispose(); pan.dispose(); } };
+  return { grupo, liberar() { gs.forEach((q) => q.dispose()); [led, hierro, suelo].forEach((m) => m.dispose()); [tex, oxido, oxidoN, oxidoA].forEach((q) => q.dispose()); postes.dispose(); pan.dispose(); } };
 }

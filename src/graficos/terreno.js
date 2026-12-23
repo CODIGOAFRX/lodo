@@ -63,7 +63,7 @@ export class Terreno {
           uniform sampler2D tControl, tNormal, tHuella; uniform highp sampler2DArray tColorA, tNormA; uniform vec3 uLejos, uRoca, uRoca2, uBarroC;
           ${RUIDO}
           struct Capa { vec4 c; vec4 n; };
-          Capa leer(vec2 uv, vec2 dx, vec2 dy, float k){ Capa r; r.c=textureGrad(tColorA,vec3(uv,k),dx,dy); r.c.rgb*=r.c.rgb; r.n=textureGrad(tNormA,vec3(uv,k),dx,dy); r.n.xy=r.n.xy*2.0-1.0; return r; }
+          Capa leer(vec2 uv, vec2 dx, vec2 dy, float k){ dx*=0.66; dy*=0.66; /* el antialias temporal admite más detalle */ Capa r; r.c=textureGrad(tColorA,vec3(uv,k),dx,dy); r.c.rgb*=r.c.rgb; r.n=textureGrad(tNormA,vec3(uv,k),dx,dy); r.n.xy=r.n.xy*2.0-1.0; return r; }
           Capa mezclaCapa(Capa a, Capa b, float m){ m=clamp(m+(b.c.a-a.c.a)*0.9*(1.0-abs(m*2.0-1.0)),0.0,1.0); Capa r; r.c=mix(a.c,b.c,m); r.n=mix(a.n,b.n,m); return r; }`)
           .replace('#include <map_fragment>', /* glsl */ `
           vec2 xz=vMundo.xz; float dist=length(cameraPosition-vMundo);

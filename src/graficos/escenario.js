@@ -19,9 +19,9 @@ import { alturaEn, construirCaminos, direccionSol } from '../mundo/generador.js'
 import { amortiguar, limitar } from '../util.js';
 
 export const CALIDADES = {
-  baja: { huella: 4096, malla: 64, msaa: 0, matas: 0, particulas: 0.5, sombra: 1024, escala: 0.7, minima: 0.45, movimiento: false, rayos: false, contacto: false, textura: 512, pinos: 20, cielo: 512, rivales: 7 },
-  media: { huella: 4096, malla: 96, msaa: 2, matas: 6500, particulas: 0.85, sombra: 1536, pinos: 45, escala: 0.9, minima: 0.5, movimiento: true, rayos: true, textura: 1024, cielo: 1024, rivales: 9 },
-  alta: { huella: 8192, malla: 128, msaa: 4, matas: 15000, particulas: 1.3, sombra: 2048, pinos: 70, escala: 1, minima: 0.6, movimiento: true, rayos: true, textura: 2048, cielo: 2048, rivales: 11 },
+  baja: { huella: 4096, malla: 64, reflejos: 0, matas: 0, particulas: 0.5, sombra: 1024, escala: 0.62, minima: 0.42, movimiento: false, rayos: false, contacto: false, textura: 512, pinos: 20, cielo: 512, rivales: 7 },
+  media: { huella: 4096, malla: 96, reflejos: 0.3, matas: 6500, particulas: 0.85, sombra: 1536, pinos: 45, escala: 0.75, minima: 0.45, movimiento: true, rayos: true, textura: 1024, cielo: 1024, rivales: 9 },
+  alta: { huella: 8192, malla: 128, reflejos: 0.5, matas: 15000, particulas: 1.3, sombra: 2048, pinos: 70, escala: 0.88, minima: 0.55, movimiento: true, rayos: true, textura: 2048, cielo: 2048, rivales: 11 },
 };
 const az = (a, b) => a + Math.random() * (b - a);
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
@@ -29,7 +29,7 @@ const V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
 export class Escenario {
   constructor(renderer, idCalidad) {
     this.r = renderer; this.q = CALIDADES[idCalidad]; this.escena = new THREE.Scene(); this.camara = new THREE.PerspectiveCamera(62, 1, 0.2, 3000);
-    this.atlas = crearAtlas(renderer); this.post = new Post(renderer, { muestras: this.q.msaa, movimiento: this.q.movimiento, rayos: this.q.rayos, contacto: this.q.contacto !== false, atlas: this.atlas });
+    this.atlas = crearAtlas(renderer); this.post = new Post(renderer, { movimiento: this.q.movimiento, rayos: this.q.rayos, contacto: this.q.contacto !== false, reflejos: this.q.reflejos, atlas: this.atlas });
     this.luz = new THREE.DirectionalLight(0xffffff, 1); this.luz.castShadow = true; const s = this.luz.shadow; s.mapSize.setScalar(this.q.sombra); s.camera.near = 1; s.camera.far = 260; s.bias = -0.0009; s.normalBias = 0.1; s.radius = 2.2;
     this.escena.add(this.luz, this.luz.target); this.brazos = crearBrazos(12 * 6 * 3); this.escena.add(this.brazos);
     this.coches = []; this.cam = { giro: 0, pos: new THREE.Vector3(), mira: new THREE.Vector3(), fov: 62, sacude: 0, modo: 0, dist: 1 }; this.reloj = 0; U.uTiempo.value = 0;
@@ -43,19 +43,19 @@ export class Escenario {
   async compilar() {
     if (this.lluvia) this.lluvia.grupo.visible = this.llueve;
     const r = this.r, antes = r.getRenderTarget(); r.setRenderTarget(this.post.escena ?? null);
-    try { await r.compileAsync(this.escena, this.camara); } finally { r.setRenderTarget(antes); }
+    try { await r.compileAsync(this.escena, this.camara); if (this.llueve) await r.compileAsync(this.encima, this.camara); } finally { r.setRenderTarget(antes); }
   }
 
   /** Cambia entre sol y lluvia: cielo, luz, niebla y suelo mojado. */
   async clima(lluvia) {
     if (!this.terreno || this.llueve === lluvia) return; const t = this.tema, viejo = this.cielo, cielo = await crearCielo(this.r, t, this.sol, this.idTema, this.q.cielo, lluvia ? 1 : 0);
-    this.cielo = cielo; this.escena.background = cielo.fondo; this.escena.environment = cielo.ambiente; viejo.liberar(); this.#luz(lluvia);
+    this.cielo = cielo; this.escena.background = cielo.fondo; this.escena.environment = cielo.ambiente; U.tBruma.value = cielo.bruma; viejo.liberar(); this.#luz(lluvia);
   }
   #luz(lluvia) {
-    const t = this.tema, k = lluvia ? 0.13 : 1, g = t.gris ?? [0.4, 0.45, 0.5], c = lluvia ? [0.86, 0.94, 1] : t.sol; this.llueve = lluvia;
-    U.uSolColor.value.setRGB(...c).multiplyScalar(t.solFuerza * k); this.luz.color.setRGB(...c); this.luz.intensity = t.solFuerza * k; this.escena.environmentIntensity = this.ambiente = t.ambiente * (lluvia ? 1.25 : 1); this.escena.backgroundIntensity = 1;
-    U.uNiebla.value.setRGB(...(lluvia ? g.map((x) => x * 0.95) : t.niebla)); U.uNieblaSol.value.setRGB(...(lluvia ? g.map((x) => x * 1.1) : t.nieblaSol)); U.uNieblaDens.value = t.densidad * (lluvia ? 1.7 : 1) + (lluvia ? 0.0004 : 0); U.uLluvia.value = lluvia ? 1 : 0; U.uNubes.value = lluvia ? 0 : t.sombraNubes ?? 0.6;
-    this.lluvia.grupo.visible = lluvia; this.lluvia.u.uLuz.value.setRGB(...g.map((x) => Math.max(0.42, x * 1.35))); this.part.ambiente(lluvia ? g : t.medio); this.post.conRayos = this.q.rayos && !lluvia; this.mojado = lluvia ? 1 : 0;
+    const t = this.tema, k = lluvia ? 0.13 : 1.22, g = t.gris ?? [0.4, 0.45, 0.5], c = lluvia ? [0.86, 0.94, 1] : t.sol; this.llueve = lluvia;
+    U.uSolColor.value.setRGB(...c).multiplyScalar(t.solFuerza * k); this.luz.color.setRGB(...c); this.luz.intensity = t.solFuerza * k; this.escena.environmentIntensity = this.ambiente = t.ambiente * (lluvia ? 1.75 : 0.8); this.escena.backgroundIntensity = 1;
+    U.uNiebla.value.setRGB(...(lluvia ? g.map((x) => x * 0.95) : t.niebla)); U.uNieblaSol.value.setRGB(...(lluvia ? g.map((x) => x * 1.1) : t.nieblaSol)); U.uNieblaDens.value = t.densidad * (lluvia ? 1.3 : 1) + (lluvia ? 0.0003 : 0); U.uLluvia.value = lluvia ? 1 : 0; U.uNubes.value = lluvia ? 0 : t.sombraNubes ?? 0.6;
+    this.lluvia.grupo.visible = lluvia; this.lluvia.u.uLuz.value.setRGB(...g.map((x) => Math.max(0.42, x * 1.35))); this.part.ambiente(lluvia ? g : t.medio); this.post.conRayos = this.q.rayos && !lluvia; this.mojado = lluvia ? 1 : 0; this.post.luzMedia(t.luzMedia * (lluvia ? 0.78 : 1));
   }
 
   async montar(circuito, datos) {
@@ -63,13 +63,13 @@ export class Escenario {
     const sol = (this.sol = new THREE.Vector3(...direccionSol(circuito)));
     U.uSol.value.copy(sol); U.uSolColor.value.setRGB(...t.sol).multiplyScalar(t.solFuerza); U.uNiebla.value.setRGB(...t.niebla); U.uNieblaSol.value.setRGB(...t.nieblaSol); U.uNieblaDens.value = t.densidad; U.uNieblaCaida.value = t.caida; U.uBarroColor.value.setRGB(...t.barro);
     this.luz.shadow.normalBias = 0.09 + 0.3 * Math.max(0, 0.45 - sol.y); this.luz.color.setRGB(...t.sol); this.luz.intensity = t.solFuerza;
-    const [cielo, texturas, matDec] = await Promise.all([crearCielo(r, t, sol, id, this.q.cielo), crearTexturasSuelo(r, t, this.q.textura), cargarDecorado(t, id)]), [oxido, oxidoN] = await Promise.all([imagen('hoja/rusty_metal_02_c.webp', { repetir: true }), imagen('hoja/rusty_metal_02_n.webp', { repetir: true, dato: true })]); const carteles = await crearPantallas(construirCaminos(circuito), (x, z) => alturaEn(datos.H, x, z), { oxido, oxidoN }); this.desmontar(); this.carteles = carteles; this.escena.add(carteles.grupo);
-    this.cielo = cielo; this.escena.background = this.cielo.fondo; this.escena.environment = this.cielo.ambiente; this.escena.environmentIntensity = t.ambiente;
+    const [cielo, texturas, matDec] = await Promise.all([crearCielo(r, t, sol, id, this.q.cielo), crearTexturasSuelo(r, t, this.q.textura), cargarDecorado(t, id)]), [oxido, oxidoN, oxidoA] = await Promise.all([imagen('hoja/rusty_metal_02_c.webp', { repetir: true }), imagen('hoja/rusty_metal_02_n.webp', { repetir: true, dato: true }), imagen('hoja/rusty_metal_02_arm.jpg', { repetir: true, dato: true })]); const carteles = await crearPantallas(construirCaminos(circuito), (x, z) => alturaEn(datos.H, x, z), { oxido, oxidoN, oxidoA }); this.desmontar(); this.carteles = carteles; this.escena.add(carteles.grupo);
+    this.cielo = cielo; this.escena.background = this.cielo.fondo; this.escena.environment = this.cielo.ambiente; U.tBruma.value = cielo.bruma; this.escena.environmentIntensity = t.ambiente;
     this.texturas = texturas; this.huellas = new Huellas(r, this.q.huella);
     this.terreno = new Terreno(r, datos, t, id, this.texturas, this.huellas, { n: this.q.malla }); this.escena.add(this.terreno.grupo);
     this.decorado = new Decorado(datos, t, id, matDec, this.q); if (this.decorado.controlMatas) this.decorado.controlMatas.value = this.terreno.control; this.escena.add(this.decorado.grupo);
     this.agua = crearAgua(datos.aguas, t); this.escena.add(this.agua.grupo); if (datos.mar !== undefined) { this.mar = crearMar(r, datos.mar, t); this.escena.add(this.mar.grupo); }
-    this.part = new Particulas(this.atlas, t, this.q.particulas); this.escena.add(this.part.grupo); this.lluvia ??= new Lluvia(this.q.particulas); this.escena.add(this.lluvia.grupo); this.#luz(false); this.post.tema(t); this.post.limpiarLente();
+    this.part = new Particulas(this.atlas, t, this.q.particulas); this.escena.add(this.part.grupo); this.lluvia ??= new Lluvia(this.q.particulas); this.encima ??= new THREE.Scene(); this.encima.add(this.lluvia.grupo); this.#luz(false); this.post.tema(t); this.post.limpiarLente();
     // De noche, los faros del jugador iluminan la pista.
     if (id === 'caldera') { this.faro ??= new THREE.SpotLight(0xffe2b8, 900, 95, 0.5, 0.75, 1.55); this.escena.add(this.faro, this.faro.target); } else if (this.faro) { this.escena.remove(this.faro, this.faro.target); }
     this.barroC = t.barro.map((c) => c * 0.95); this.polvoC = t.polvo; this.salpica = t.agua ? 0.4 : 1; this.aguaC = t.agua ?? t.barro.map((c) => c * 1.2 + 0.16);
@@ -88,7 +88,7 @@ export class Escenario {
     carrera.vehiculos.forEach((v, i) => {
       const c = carrera.corredores[i]; if (!c.jugador && k === colorJugador) k++;
       const coche = new CocheVisual(mod[i], v.f, { colores: COLORES[c.jugador ? colorJugador : k++ % COLORES.length], dorsal: c.dorsal, nombre: c.jugador ? v.f.nombre : c.nombre, tema: this.tema, semilla: c.jugador ? colorJugador + 3 : c.dorsal });
-      this.coches.push(coche); this.escena.add(coche.grupo); coche.poner(v, 1);
+      this.coches.push(coche); coche.u.uIdCoche.value = this.coches.length; this.escena.add(coche.grupo); coche.poner(v, 1);
     });
   }
   /** Coloca un vehículo parado en la recta de salida para el garaje. */
@@ -171,7 +171,7 @@ export class Escenario {
         // Si el de delante levanta barro, acaba en nuestra lente.
         if (foco >= 0 && i !== foco && dt > 0 && d < 17) { const b = v.ruedas.reduce((s, r) => s + (r.toca ? r.barro * (r.desliza + v.rapidez * 0.3) : 0), 0), dl = V1.copy(o.grupo.position).sub(cam.position).dot(cam.getWorldDirection(V2)); if (dl > 3 && b > 4 && Math.random() < dt * b * 0.16 * (1 - d / 20)) this.post.mancha(az(-1, 1), az(-0.9, 1), az(0.08, 0.3)); }
       });
-      this.brazos.count = nb; this.brazos.instanceMatrix.needsUpdate = true; this.decorado.actualizarMoviles(c.mundo.moviles);
+      this.brazos.count = nb; this.brazos.instanceMatrix.needsUpdate = this.brazos.geometry.attributes.aId.needsUpdate = true; this.decorado.actualizarMoviles(c.mundo.moviles);
     }
     if (this.idTema === 'caldera' && this.terreno) {
       const o = this.coches[Math.max(0, foco)]; if (o) { const g = o.grupo; this.faro.position.set(0, 1.1 + o.f.cdg[1] * 0.3, 1.6).applyMatrix4(g.matrixWorld); this.faro.target.position.set(0, -0.6, 22).applyMatrix4(g.matrixWorld); this.faro.intensity = o.u.uQuemado.value ? 0 : 900; }
@@ -206,14 +206,25 @@ export class Escenario {
     this.camara.fov = c.fov; this.camara.updateProjectionMatrix();
   }
 
+  /** Cuánto se ha movido cada vehículo desde el fotograma anterior: lo usan el antialias temporal y el desenfoque. */
+  #movimientos() {
+    this.coches.forEach((o, i) => {
+      if (i >= this.post.movs.length) return; const g = o.grupo, m = this.post.movs[i]; g.updateMatrixWorld(); const a = (o.antes ??= g.matrixWorld.clone());
+      if (V2.setFromMatrixPosition(a).distanceToSquared(g.position) > 36) a.copy(g.matrixWorld); // acaba de reaparecer
+      m.copy(g.matrixWorld).invert().premultiply(a); a.copy(g.matrixWorld); this.post.centros[i].set(g.position.x, g.position.y + 0.8, g.position.z, o.radio ??= o.cuerpo.geometry.boundingSphere.radius + 1.2);
+    });
+  }
+
   dibujar(dt, opc = {}) {
     const cam = this.camara, x = opc.foco?.x ?? cam.position.x, z = opc.foco?.z ?? cam.position.z; cam.updateMatrixWorld();
     const dir = cam.getWorldDirection(V1); this.decorado.detallar(cam.position); this.terreno.actualizar(cam.position.x + dir.x * 9, cam.position.z + dir.z * 9); if (this.decorado.focoMatas) this.decorado.focoMatas.value.set(cam.position.x + dir.x * 22, cam.position.z + dir.z * 22);
     // Sombra cercana, alineada a la rejilla de téxeles para que no tiemble.
     const R = opc.radio ?? 44, s = this.luz.shadow, tx = (2 * R) / this.q.sombra; if (s.camera.right !== R) { s.camera.left = s.camera.bottom = -R; s.camera.right = s.camera.top = R; s.camera.updateProjectionMatrix(); }
     const y = this.carrera?.mundo.altura(x, z) ?? opc.foco?.y ?? cam.position.y, cx = Math.round((x + dir.x * R * 0.55) / tx) * tx, cz = Math.round((z + dir.z * R * 0.55) / tx) * tx; this.luz.target.position.set(cx, y, cz); this.luz.position.copy(this.sol).multiplyScalar(130).add(this.luz.target.position);
-    this.post.dibujar(this.escena, cam, dt, { sol: this.sol, tiempo: this.reloj, ...opc });
+    this.#movimientos();
+    this.post.dibujar(this.escena, cam, dt, { sol: this.sol, tiempo: this.reloj, encima: this.llueve ? this.encima : null, ...opc });
   }
   liberar() { this.lluvia?.liberar(); this.post.liberar(); this.luz.shadow.map?.dispose(); this.brazos.dispose(); this.atlas.liberar(); }
-  tamano(w, h, dpr) { this.camara.aspect = w / h; this.camara.updateProjectionMatrix(); this.post.tamano(w * dpr, h * dpr); }
+  /** dpr: puntos por píxel con los que se dibuja. salida: con los que se reconstruye. */
+  tamano(w, h, dpr, salida = dpr) { this.camara.aspect = w / h; this.camara.updateProjectionMatrix(); this.post.tamano(w * dpr, h * dpr, w * salida, h * salida); }
 }

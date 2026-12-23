@@ -41,6 +41,8 @@ export async function crearCielo(renderer, tema, sol, idTema, tam = 1024, lluvia
   const paraLuz = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
   new THREE.CubeCamera(0.1, 10, paraLuz).update(renderer, escena);
   const pm = new THREE.PMREMGenerator(renderer), amb = pm.fromCubemap(paraLuz.texture);
+  // Cielo muy borroso para teñir el aire: a lo lejos, las cosas toman el color de lo que tienen detrás.
+  const bruma = new THREE.WebGLCubeRenderTarget(16, { type: THREE.HalfFloatType }); new THREE.CubeCamera(0.1, 10, bruma).update(renderer, escena);
   cielo.dispose(); paraLuz.dispose(); pm.dispose(); mat.dispose(); caja.geometry.dispose();
-  return { fondo: fondo.texture, ambiente: amb.texture, liberar() { fondo.dispose(); amb.dispose(); } };
+  return { fondo: fondo.texture, ambiente: amb.texture, bruma: bruma.texture, liberar() { bruma.dispose(); fondo.dispose(); amb.dispose(); } };
 }

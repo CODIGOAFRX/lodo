@@ -24,11 +24,11 @@ const unir = (l) => mergeGeometries(l.map((g) => (g.index ? g.toNonIndexed() : g
 
 
 /** Roca escaneada: su propia foto y relieve, con el pie manchado del color del suelo. */
-function materialRoca(color, normal, tema, clave) {
+function materialRoca(color, normal, arm, tema, clave) {
   const v = (c) => ({ value: new THREE.Vector3(...c) });
-  return adaptar(new THREE.MeshStandardMaterial({ map: color, normalMap: normal, roughness: 0.92, normalScale: new THREE.Vector2(1.2, 1.2) }), {
+  return adaptar(new THREE.MeshStandardMaterial({ map: color, normalMap: normal, roughnessMap: arm, roughness: 1, normalScale: new THREE.Vector2(1.2, 1.2) }), {
     clave: `roca-${clave}`, uniformes: { uSeco: v(tema.seco), uTinteR: v(tema.rocaTinte) },
-    fragmento: (s) => { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSeco, uTinteR;').replace('#include <map_fragment>', '#include <map_fragment>\n{ float pie=smoothstep(0.5,0.0,vMundo.y-luzM.g); diffuseColor.rgb=mix(diffuseColor.rgb*uTinteR,uSeco*0.75,pie*0.7); aoM=mix(1.0,0.5,pie); }'); },
+    fragmento: (s) => { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSeco, uTinteR;').replace('#include <map_fragment>', '#include <map_fragment>\n{ float pie=smoothstep(0.5,0.0,vMundo.y-luzM.g); diffuseColor.rgb=mix(diffuseColor.rgb*uTinteR,uSeco*0.75,pie*0.7); aoM*=mix(1.0,0.5,pie); }'); },
   });
 }
 
@@ -78,12 +78,12 @@ const lona = (w, h, fila, x, y, z, ry = 0, rep = 1) => { const g = new THREE.Pla
 /** Carga todo lo que necesita el decorado antes de construirlo. */
 export async function cargarDecorado(tema, idTema) {
   const I = (f, o) => imagen(f, o), rep = { repetir: true }, rocas = [...new Set(tema.rocas)], base = (n) => n.replace(/_\d$/, (m) => (n.startsWith('rock_moss') && n.length > 16 ? '' : m)), R = {}; const fotos = [...new Set(rocas.map(base))];
-  await Promise.all([...rocas.map(async (n) => { (R[n] ??= {}).geo = await geometria(`roca/${n}`); }), ...fotos.map(async (n) => { const [c, q] = await Promise.all([I(`roca/${n}_c.webp`), I(`roca/${n}_n.webp`, { dato: true })]); c.flipY = q.flipY = false; R[`#${n}`] = { c, q }; })]);
-  const [mata, hierba, metal, metalN, tabla, tablaN, abeto, corteza, cortezaN] = await Promise.all([I(`hoja/${tema.mata}.webp`), I('hoja/hierba.webp'), I('hoja/metal_plate_c.webp', rep), I('hoja/metal_plate_n.webp', { ...rep, dato: true }), I('hoja/weathered_brown_planks_c.webp', rep), I('hoja/weathered_brown_planks_n.webp', { ...rep, dato: true }), ...(idTema === 'valle' ? [I('hoja/abeto.webp'), I('hoja/pine_bark_c.webp', rep), I('hoja/pine_bark_n.webp', { ...rep, dato: true })] : [])]);
-  let aloe = null; if (idTema === 'canon') { const [g, c, q] = await Promise.all([geometria('roca/quiver_tree_02'), I('roca/quiver_tree_02_c.webp'), I('roca/quiver_tree_02_n.webp', { dato: true })]); c.flipY = q.flipY = false; aloe = { g, c, q }; }
-  const par = async (n) => { const [c, q] = await Promise.all([I(`hoja/${n}_c.webp`, rep), I(`hoja/${n}_n.webp`, { ...rep, dato: true })]); return { c, q }; };
+  await Promise.all([...rocas.map(async (n) => { (R[n] ??= {}).geo = await geometria(`roca/${n}`); }), ...fotos.map(async (n) => { const [c, q, a] = await Promise.all([I(`roca/${n}_c.webp`), I(`roca/${n}_n.webp`, { dato: true }), I(`roca/${n}_arm.jpg`, { dato: true })]); c.flipY = q.flipY = a.flipY = false; R[`#${n}`] = { c, q, a }; })]);
+  const [mata, hierba, metal, metalN, metalA, tabla, tablaN, tablaA, abeto, corteza, cortezaN, cortezaA] = await Promise.all([I(`hoja/${tema.mata}.webp`), I('hoja/hierba.webp'), I('hoja/metal_plate_c.webp', rep), I('hoja/metal_plate_n.webp', { ...rep, dato: true }), I('hoja/metal_plate_arm.jpg', { ...rep, dato: true }), I('hoja/weathered_brown_planks_c.webp', rep), I('hoja/weathered_brown_planks_n.webp', { ...rep, dato: true }), I('hoja/weathered_brown_planks_arm.jpg', { ...rep, dato: true }), ...(idTema === 'valle' ? [I('hoja/abeto.webp'), I('hoja/pine_bark_c.webp', rep), I('hoja/pine_bark_n.webp', { ...rep, dato: true }), I('hoja/pine_bark_arm.jpg', { ...rep, dato: true })] : [])]);
+  let aloe = null; if (idTema === 'canon') { const [g, c, q, a] = await Promise.all([geometria('roca/quiver_tree_02'), I('roca/quiver_tree_02_c.webp'), I('roca/quiver_tree_02_n.webp', { dato: true }), I('roca/quiver_tree_02_arm.jpg', { dato: true })]); c.flipY = q.flipY = a.flipY = false; aloe = { g, c, q, a }; }
+  const par = async (n) => { const [c, q, a] = await Promise.all([I(`hoja/${n}_c.webp`, rep), I(`hoja/${n}_n.webp`, { ...rep, dato: true }), I(`hoja/${n}_arm.jpg`, { ...rep, dato: true })]); return { c, q, a }; };
   const palma = idTema === 'playa' || idTema === 'jungla' ? { ...(await par('palm_tree_bark')), hoja: texPalma() } : null, selva = idTema === 'jungla' ? { ...(await par('bark_willow_02')), copa: await I('hoja/copa.webp') } : null, plantas = idTema === 'jungla' ? await Promise.all(PLANTAS.map(async ([n, e]) => { const [g, c] = await Promise.all([geometria(`planta/${n}`), I(`planta/${n}.webp`)]); c.flipY = false; return { g: tinte(g, '#ffffff'), c, q: null, e }; })) : null;
-  return { palma, selva, plantas, R, base, mata, hierba, metal, metalN, tabla, tablaN, abeto, corteza, cortezaN, aloe };
+  return { palma, selva, plantas, R, base, mata, hierba, metal, metalN, metalA, tabla, tablaN, tablaA, abeto, corteza, cortezaN, cortezaA, aloe };
 }
 
 // Plantas de sotobosque: archivo y escala de selva sobre el tamaño real.
@@ -95,23 +95,25 @@ export class Decorado {
     this.grupo = new THREE.Group(); this.liberables = []; this.mats = [];
     const porTipo = Map.groupBy ? Map.groupBy(datos.decorado, (o) => o.tipo) : datos.decorado.reduce((m, o) => (m.has(o.tipo) ? m.get(o.tipo).push(o) : m.set(o.tipo, [o]), m), new Map());
     const G = (g) => (this.liberables.push(g), g);
-    this.fotos = [mat.palma?.hoja, mat.selva?.copa, ...(mat.plantas ?? []).map((p) => p.c)].filter(Boolean).concat(Object.values(mat).flatMap((x) => (x?.isTexture ? [x] : x?.c ? [x.c, x.q] : [])).concat(Object.values(mat.R).flatMap((x) => (x.c ? [x.c, x.q] : [])))); this.pares = [];
-    const mR = {}; tema.rocas.forEach((n, k) => { const f = mat.base(n), m = (mR[f] ??= materialRoca(mat.R[`#${f}`].c, mat.R[`#${f}`].q, tema, f)); this.#instancias(G(mat.R[n].geo), m, (porTipo.get('roca') ?? []).filter((o) => o.v % 4 === k), (o) => { E.set((o.v % 7) * 0.09, o.giro, (o.v % 5) * 0.09); S.setScalar(o.escala * 1.35); P.set(o.x, o.y + o.escala * 0.35, o.z); }); }); this.mats.push(...Object.values(mR));
+    this.fotos = [mat.palma?.hoja, mat.selva?.copa, ...(mat.plantas ?? []).map((p) => p.c)].filter(Boolean).concat(Object.values(mat).flatMap((x) => (x?.isTexture ? [x] : x?.c ? [x.c, x.q, x.a].filter(Boolean) : [])).concat(Object.values(mat.R).flatMap((x) => (x.c ? [x.c, x.q, x.a] : [])))); this.pares = [];
+    const mR = {}; tema.rocas.forEach((n, k) => { const f = mat.base(n), m = (mR[f] ??= materialRoca(mat.R[`#${f}`].c, mat.R[`#${f}`].q, mat.R[`#${f}`].a, tema, f)); this.#instancias(G(mat.R[n].geo), m, (porTipo.get('roca') ?? []).filter((o) => o.v % 4 === k), (o) => { E.set((o.v % 7) * 0.09, o.giro, (o.v % 5) * 0.09); S.setScalar(o.escala * 1.35); P.set(o.x, o.y + o.escala * 0.35, o.z); }); }); this.mats.push(...Object.values(mR));
 
-    const follaje = (tex, viento, clave) => adaptar(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, alphaTest: 0.38, alphaToCoverage: calidad.msaa > 0, side: THREE.DoubleSide, roughness: 0.82 }), {
+    const follaje = (tex, viento, clave) => adaptar(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, alphaTest: 0.38, side: THREE.DoubleSide, roughness: 0.82 }), {
       clave: `hoja-${clave}`,
       vertice: (s) => { s.uniforms.uTiempo = U.uTiempo; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTiempo;').replace('#include <uv_vertex>', `#include <uv_vertex>${clave === 'arb' ? '\n{ float c=floor(fract(sin(instanceMatrix[3].x*3.1+instanceMatrix[3].z*1.7)*43.7)*4.0); vMapUv=(vec2(mod(c,2.0),floor(c*0.5))+vMapUv*0.98+0.01)*0.5; }' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>
         { vec3 b=instanceMatrix[3].xyz; float k=position.y*position.y*${viento}; transformed.x+=sin(uTiempo*1.3+b.x*0.21+b.z*0.13)*k; transformed.z+=cos(uTiempo*1.1+b.z*0.19)*k*0.7; transformed.y+=sin(uTiempo*3.1+position.x*2.0+b.x)*0.03*length(position.xz); }`); },
-      fragmento: (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec2 tx=vMapUv*vec2(textureSize(map,0)); float mip=max(0.0,0.5*log2(max(dot(dFdx(tx),dFdx(tx)),dot(dFdy(tx),dFdy(tx))))); diffuseColor.a*=1.0+mip*0.55; }').replace('#include <normal_fragment_begin>', 'float faceDirection=1.0; vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;').replace('#include <opaque_fragment>', `
+      fragmento: (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec2 tx=vMapUv*vec2(textureSize(map,0)); float mip=max(0.0,0.5*log2(max(dot(dFdx(tx),dFdx(tx)),dot(dFdy(tx),dFdy(tx))))); diffuseColor.a*=1.0+mip*0.55; }')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat brilloH=dot(sampledDiffuseColor.rgb,vec3(0.3,0.6,0.1)); roughnessFactor=mix(0.92,0.64,smoothstep(0.02,0.3,brilloH));')
+        .replace('#include <normal_fragment_begin>', `float faceDirection=1.0; vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal; { float ce=smoothstep(26.0,9.0,length(vViewPosition)); if(ce>0.01){ vec3 a=dFdx(-vViewPosition), b=dFdy(-vViewPosition), r1=cross(b,normal), r2=cross(normal,a); float d=dot(a,r1), h=brilloH*0.045*ce; vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); normal=normalize(abs(d)*normal-clamp(g,-abs(d)*0.8,abs(d)*0.8)); } }`).replace('#include <opaque_fragment>', `
         { vec3 v=normalize(cameraPosition-vMundo); float tras=pow(max(dot(-v,uSol),0.0),3.0); outgoingLight+=diffuseColor.rgb*uSolColor*tras*0.22*sombraSol(vMundo,luzM); }
         #include <opaque_fragment>`); },
     });
     const colocar = (o) => { E.set(0, o.giro, 0); S.set(o.escala, o.escala, o.escala); P.set(o.x, o.y, o.z); };
     if (porTipo.has('pino')) {
-      const m = follaje(mat.abeto, '0.0009', 'pino'), mt = adaptar(new THREE.MeshStandardMaterial({ map: mat.corteza, normalMap: mat.cortezaN, roughness: 0.95 }), { clave: 'corteza' }); this.mats.push(m, mt);
+      const m = follaje(mat.abeto, '0.0009', 'pino'), mt = adaptar(new THREE.MeshStandardMaterial({ map: mat.corteza, normalMap: mat.cortezaN, roughnessMap: mat.cortezaA, roughness: 1 }), { clave: 'corteza' }); this.mats.push(m, mt);
       [['pino', 3, false], ['pino2', 8, true]].forEach(([t, s, d]) => this.#pares([[G(geoPino(s, d, false)), m, 'variar'], [G(geoTroncoPino(d, false)), mt]], [[G(geoPino(s, d, true)), m, 'variar'], [G(geoTroncoPino(d, true)), mt]], porTipo.get(t) ?? [], colocar, calidad.pinos ?? 62));
     }
-    const mCorteza = (f, clave, tono = 1) => { const m = adaptar(new THREE.MeshStandardMaterial({ map: f.c, normalMap: f.q, roughness: 0.92, color: new THREE.Color(tono, tono, tono) }), { clave }); this.mats.push(m); return m; }, radio = calidad.pinos ?? 62;
+    const mCorteza = (f, clave, tono = 1) => { const m = adaptar(new THREE.MeshStandardMaterial({ map: f.c, normalMap: f.q, roughnessMap: f.a, roughness: 1, color: new THREE.Color(tono, tono, tono) }), { clave }); this.mats.push(m); return m; }, radio = calidad.pinos ?? 62;
     if (porTipo.has('palmera')) {
       const m = follaje(mat.palma.hoja, '0.0016', 'palma'), mt = mCorteza(mat.palma, 'corteza-palma'); this.mats.push(m);
       const formas = [['palmera', 3, { alto: 9.2, vence: 2.2 }], ['palmera', 9, { alto: 10.5, vence: 1.1 }], ['palmera2', 5, { alto: 6.8, vence: 3.4 }]];
@@ -126,8 +128,8 @@ export class Decorado {
       mat.plantas.forEach((p, k) => { const m = follaje(p.c, '0.02', `planta${k}`); m.alphaTest = 0; m.color.setRGB(...(k === 2 ? [0.6, 0.95, 0.42] : [0.85, 1.1, 0.6])); this.mats.push(m); this.#pares([[G(p.g), m, 'variar']], [[gl2, lejos, 'variar']], porTipo.get('planta').filter((o) => o.v % 4 === k), (o) => { colocar(o); S.multiplyScalar(p.e); }, radio * 0.35, 48, 130); });
     }
     if (porTipo.has('arbusto')) { const ag = idTema === 'jungla' ? 1.7 : 1, m = follaje(mat.mata, '0.03', 'arb'); if (idTema === 'jungla') m.color.setRGB(0.62, 0.92, 0.42); this.mats.push(m); this.#instancias(G(geoArbusto()), m, porTipo.get('arbusto'), (o) => { colocar(o); S.multiplyScalar(ag); }, 'variar'); }
-    const mBase = adaptar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }), { clave: 'base' });
-    if (porTipo.has('cactus')) { const mq = adaptar(new THREE.MeshStandardMaterial({ map: mat.aloe.c, normalMap: mat.aloe.q, roughness: 0.8 }), { clave: 'aloe' }); this.mats.push(mq); this.#instancias(G(mat.aloe.g), mq, porTipo.get('cactus'), (o) => { colocar(o); S.multiplyScalar(2.1); P.y -= 0.1; }); }
+    const mBase = adaptar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }), { clave: 'base', relieve: 1 });
+    if (porTipo.has('cactus')) { const mq = adaptar(new THREE.MeshStandardMaterial({ map: mat.aloe.c, normalMap: mat.aloe.q, roughnessMap: mat.aloe.a, roughness: 1 }), { clave: 'aloe' }); this.mats.push(mq); this.#instancias(G(mat.aloe.g), mq, porTipo.get('cactus'), (o) => { colocar(o); S.multiplyScalar(2.1); P.y -= 0.1; }); }
     this.#estructuras(datos.estructuras, mat, G);
     if (porTipo.has('tronco')) [1, 2, 3].forEach((s) => this.#instancias(G(geoTronco(s * 9)), mBase, porTipo.get('tronco').filter((o) => o.v % 3 === s - 1), colocar));
 
@@ -139,7 +141,7 @@ export class Decorado {
     this.sueltas = this.#moviles(G(tinte(aro.clone(), '#1b1a19')), mBase, porTipo.get('rueda')?.length ?? 0);
 
     // Mobiliario con lonas: vallas, carpas, gradas y arco de meta.
-    const mLona = adaptar(new THREE.MeshStandardMaterial({ map: texLonas(), vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }), { clave: 'lona' }); this.mats.push(mLona);
+    const mLona = adaptar(new THREE.MeshStandardMaterial({ map: texLonas(), vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }), { clave: 'lona', relieve: 1.6 }); this.mats.push(mLona);
     const liso = (g) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.005, 0.03); return g; }; // zona blanca del atlas
     const vallas = porTipo.get('valla') ?? [];
     for (let f = 0; f < 8; f++) this.#instancias(G(unir([lona(5.7, 0.98, f, 0.012, 0.62, 0, Math.PI / 2), lona(5.7, 0.98, f, -0.012, 0.62, 0, -Math.PI / 2), liso(cil(0, 0.55, 2.85, 0.04, 1.3, '#777777')), liso(cil(0, 0.55, -2.85, 0.04, 1.3, '#777777'))])), mLona, vallas.filter((o) => Math.round(o.v) % 8 === f), colocar);
@@ -154,11 +156,11 @@ export class Decorado {
       for (const s of [-1, 1]) for (const c of [1, -1]) l.push(lona(w * 0.42, 1.45, s > 0 ? 4 : 1, s * w * 0.77, 6.25, c * 0.5, c > 0 ? 0 : Math.PI));
       this.#instancias(G(unir(l)), mLona, [o], colocar);
       // Semáforo de salida.
-      this.luces = []; for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(G(new THREE.SphereGeometry(0.3, 16, 12)), new THREE.MeshStandardMaterial({ color: 0x120808, emissive: 0x000000 })); b.position.set((k - 1.5) * 0.95, 4.95, -0.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), o.giro).add(new THREE.Vector3(o.x, o.y, o.z)); this.grupo.add(b); this.luces.push(b); }
+      this.luces = []; for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(G(new THREE.SphereGeometry(0.3, 16, 12)), adaptar(new THREE.MeshStandardMaterial({ color: 0x120808, emissive: 0x000000, roughness: 0.18 }), { clave: 'semaforo' })); b.position.set((k - 1.5) * 0.95, 4.95, -0.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), o.giro).add(new THREE.Vector3(o.x, o.y, o.z)); this.grupo.add(b); this.luces.push(b); }
     }
     // Banderas al viento en los saltos.
     const pano = new THREE.PlaneGeometry(0.75, 2.6, 6, 8).translate(0.42, 2.7, 0);
-    const mBand = adaptar(new THREE.MeshStandardMaterial({ color: '#ff5a1f', roughness: 0.75, side: THREE.DoubleSide }), { clave: 'bandera', vertice: (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTiempo;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    const mBand = adaptar(new THREE.MeshStandardMaterial({ color: '#ff5a1f', roughness: 0.75, side: THREE.DoubleSide }), { clave: 'bandera', relieve: 1.6, vertice: (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTiempo;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { float k=max(position.x-0.05,0.0); transformed.z+=sin(uTiempo*7.0-position.x*5.0+instanceMatrix[3].x+position.y)*0.16*k; }`); } });
     this.#instancias(G(pano), mBand, porTipo.get('bandera') ?? [], colocar);
     this.#instancias(G(cil(0.03, 1.9, 0, 0.028, 4.4, '#dddddd', 6)), mBase, porTipo.get('bandera') ?? [], colocar);
@@ -192,7 +194,7 @@ export class Decorado {
   /** Rampas y puentes: tablero con textura real y armazón de tubos o vigas. */
   #estructuras(lista, mat, G) {
     if (!lista?.length) return;
-    const mk = (c, n, metal) => adaptar(new THREE.MeshStandardMaterial({ map: c, normalMap: n, vertexColors: true, color: metal ? new THREE.Color(2.4, 2.4, 2.5) : new THREE.Color(1.15, 1.1, 1.05), roughness: metal ? 0.55 : 0.85, metalness: metal ? 0.3 : 0, side: THREE.DoubleSide }), { clave: `est-${metal ? 1 : 0}` }), M1 = mk(mat.metal, mat.metalN, true), M0 = mk(mat.tabla, mat.tablaN, false), porMat = [[], []]; this.mats.push(M1, M0);
+    const mk = (c, n, a, metal) => adaptar(new THREE.MeshStandardMaterial({ map: c, normalMap: n, roughnessMap: a, vertexColors: true, color: metal ? new THREE.Color(2.4, 2.4, 2.5) : new THREE.Color(1.15, 1.1, 1.05), roughness: metal ? 0.85 : 1, metalness: metal ? 0.55 : 0, side: THREE.DoubleSide }), { clave: `est-${metal ? 1 : 0}` }), M1 = mk(mat.metal, mat.metalN, mat.metalA, true), M0 = mk(mat.tabla, mat.tablaN, mat.tablaA, false), porMat = [[], []]; this.mats.push(M1, M0);
     const pal = (a, b, w, col, di) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length(), g = di ? new THREE.CylinderGeometry(w, w, L, 8) : new THREE.BoxGeometry(w, L, w), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w * 1.5, u.getY(i) * L * 0.5); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); const m = A.add(B).multiplyScalar(0.5); g.translate(m.x, m.y, m.z); return tinte(g, col); };
     for (const e of lista) {
       const met = e.material === 'metal', L = porMat[met ? 0 : 1], w = e.ancho / 2, P3 = (u, v, y) => [e.x + e.sen * u + e.cos * v, y, e.z + e.cos * u - e.sen * v], Y = (u) => { const p = e.perfil; let k = 0; while (k < p.length - 2 && p[k + 1][0] < u) k++; const a = p[k], b = p[k + 1]; return a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0]); }, suelo = (u, v) => { const q = P3(u, v, 0); return this.alturaEn(q[0], q[2]); };

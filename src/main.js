@@ -19,7 +19,7 @@ const lienzo = $('#lienzo'), param = new URLSearchParams(location.search);
 
 // ---------- Preferencias ----------
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('lodo') ?? '{}'); } catch { return {}; } })();
-const pref = { circuito: 'canon', vehiculo: 'centella', xp: 0, ayuda: 1, color: 0, dif: 'normal', tiempo: 'azar', efectos: 80, musica: 45, vibra: !matchMedia('(prefers-reduced-motion: reduce)').matches, calidad: null, records: {}, ...guardado };
+const pref = { circuito: 'canon', vehiculo: 'centella', xp: 0, ayuda: 1, color: 0, dif: 'normal', tiempo: 'azar', efectos: 80, vibra: !matchMedia('(prefers-reduced-motion: reduce)').matches, calidad: null, records: {}, ...guardado };
 const guardar = () => { try { localStorage.setItem('lodo', JSON.stringify(pref)); } catch { /* sin almacenamiento */ } };
 if (!CIRCUITOS.some((c) => c.id === pref.circuito)) pref.circuito = 'canon'; pref.vehiculo = ficha(pref.vehiculo).id; if (!COLORES[pref.color]) pref.color = 0;
 
@@ -38,11 +38,11 @@ function detectarCalidad() {
 }
 pref.calidad = CALIDADES[param.get('q')] ? param.get('q') : CALIDADES[pref.calidad] ? pref.calidad : detectarCalidad();
 
-const sonido = new Sonido(), hud = new Hud(); sonido.volumen({ efectos: pref.efectos / 100, musica: pref.musica / 100 });
+const sonido = new Sonido(), hud = new Hud(); sonido.volumen({ efectos: pref.efectos / 100 });
 let esc = new Escenario(r, pref.calidad), carrera = null, pantalla = 'portada', pausado = false, mundo = null, montado = null, muestra = null, giroMuestra = 0.7, arrastre = null;
 const res = { escala: CALIDADES[pref.calidad].escala, techo: CALIDADES[pref.calidad].escala, n: 0, s: 0, bien: 0 };
 
-const dimensionar = () => { const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 1.5) * res.escala, k = Math.min(1, 2560 / (w * dpr)); r.setSize(Math.round(w * Math.min(devicePixelRatio || 1, 1.5)), Math.round(h * Math.min(devicePixelRatio || 1, 1.5)), false); esc.tamano(w, h, dpr * k); };
+const dimensionar = () => { const w = innerWidth, h = innerHeight, base = Math.min(devicePixelRatio || 1, 1.5), dpr = base * res.escala, k = Math.min(1, 2560 / (w * dpr)); r.setSize(Math.round(w * Math.min(devicePixelRatio || 1, 1.5)), Math.round(h * Math.min(devicePixelRatio || 1, 1.5)), false); esc.tamano(w, h, dpr * k, Math.min(base, 2560 / w)); };
 addEventListener('resize', dimensionar);
 
 /** Resolución dinámica: baja si no llega a 60 y vuelve a subir con prudencia. */
@@ -91,7 +91,7 @@ function verCircuito(id) {
   const m = pref.records[id]; $('dl', f).replaceChildren(...[['Longitud', `${d.km} km`], ['Saltos y rampas', d.saltos], ['Rutas', d.rutas], ...(m ? [['Tu mejor vuelta', reloj(m)]] : [])].map(([a, b]) => nodo('div', {}, nodo('dt', { textContent: a }), nodo('dd', { textContent: b })))); guardar();
 }
 $('.circuitos').addEventListener('change', (e) => { sonido.toque(); verCircuito(e.target.value); clearTimeout(verCircuito.t); verCircuito.t = setTimeout(() => pedirMundo(pref.circuito).catch(() => {}), 500); });
-$('#f-circuito').addEventListener('submit', (e) => { e.preventDefault(); sonido.iniciar().then(() => sonido.musica(true)); ir('garaje'); prepararGaraje(); });
+$('#f-circuito').addEventListener('submit', (e) => { e.preventDefault(); sonido.iniciar(); ir('garaje'); prepararGaraje(); });
 
 const claseDe = () => ficha(pref.vehiculo).clase;
 $('.clases div').append(...CLASES.map((c) => nodo('label', {}, nodo('input', { type: 'radio', name: 'clase', value: c.id, checked: c.id === claseDe() }), c.nombre)));
@@ -105,9 +105,9 @@ $('[data-volver]').addEventListener('click', () => ir('portada'));
 lienzo.addEventListener('pointerdown', (e) => { if (pantalla === 'garaje') { arrastre = e.clientX; lienzo.setPointerCapture(e.pointerId); } }); lienzo.addEventListener('pointermove', (e) => { if (arrastre !== null) { giroMuestra -= (e.clientX - arrastre) * 0.008; arrastre = e.clientX; } }); addEventListener('pointerup', () => { arrastre = null; });
 
 // ---------- Ajustes ----------
-const dA = $('#ajustes'), dP = $('#pausa'); $(`[name=calidad][value=${pref.calidad}]`).checked = true; $('[name=efectos]').value = pref.efectos; $('[name=musica]').value = pref.musica; $('[name=vibra]').checked = pref.vibra; ($(`[name=ayuda][value="${pref.ayuda}"]`) ?? $('[name=ayuda]')).checked = true;
+const dA = $('#ajustes'), dP = $('#pausa'); $(`[name=calidad][value=${pref.calidad}]`).checked = true; $('[name=efectos]').value = pref.efectos; $('[name=vibra]').checked = pref.vibra; ($(`[name=ayuda][value="${pref.ayuda}"]`) ?? $('[name=ayuda]')).checked = true;
 $$('[data-abre=ajustes]').forEach((b) => b.addEventListener('click', () => dA.showModal()));
-dA.addEventListener('input', ({ target: t }) => { if (t.name === 'efectos' || t.name === 'musica') { pref[t.name] = Number(t.value); sonido.volumen({ [t.name]: t.value / 100 }); } if (t.name === 'vibra') pref.vibra = t.checked; if (t.name === 'ayuda') { pref.ayuda = Number(t.value); if (carrera) carrera.vehiculos[carrera.jugador].ayuda = pref.ayuda; } if (t.name === 'calidad') { pref.calidad = t.value; cambiarCalidad(); } guardar(); });
+dA.addEventListener('input', ({ target: t }) => { if (t.name === 'efectos') { pref[t.name] = Number(t.value); sonido.volumen({ [t.name]: t.value / 100 }); } if (t.name === 'vibra') pref.vibra = t.checked; if (t.name === 'ayuda') { pref.ayuda = Number(t.value); if (carrera) carrera.vehiculos[carrera.jugador].ayuda = pref.ayuda; } if (t.name === 'calidad') { pref.calidad = t.value; cambiarCalidad(); } guardar(); });
 dA.addEventListener('close', () => { if (pausado) dP.showModal(); });
 async function cambiarCalidad() {
   const q = CALIDADES[pref.calidad]; res.escala = res.techo = q.escala; const c = carrera; esc.desmontar(); esc.liberar(); esc = new Escenario(r, pref.calidad); if (montado) { await esc.montar(circuitoPorId(montado), mundo.datos); if (c) esc.ponerCoches(c, pref.color).then(() => { esc.cam.nueva = true; }); else enseñar(); } dimensionar();
@@ -118,7 +118,7 @@ async function empezar() {
   if (!montado) return; boton.disabled = true; muestra = null; carrera?.destruir(); const c = circuitoPorId(montado);
   carrera = new Carrera(c, mundo.datos, { jugador: pref.vehiculo, rivales: CALIDADES[pref.calidad].rivales, dificultad: pref.dif, vueltas: Number(param.get('vueltas')) || c.vueltas, semilla: (Math.random() * 1e6) | 0, lluvia: pref.tiempo === 'lluvia' || (pref.tiempo === 'azar' && Math.random() < 0.45) });
   carrera.vehiculos[carrera.jugador].ayuda = pref.ayuda; marca = { vuelo: 0, derrape: 0, rutas: new Set() }; await Promise.all([esc.ponerCoches(carrera, pref.color), esc.clima(carrera.lluvia)]); await esc.compilar(); esc.huellas.limpiar(); esc.post.limpiarLente(); esc.cam.nueva = true; esc.cam.sacude = 0; hud.preparar(carrera); ir('hud'); activarEntrada(true); hud.guia(guiaControles()); if (con.matches && innerHeight > innerWidth) hud.aviso('Gira el móvil para ver más pista', 3); pausado = false; lento = 1; acum = 0; calentar = 3;
-  sonido.iniciar().then(() => { sonido.motores(carrera.vehiculos); sonido.musica(true); sonido.callar(false); sonido.llover(carrera?.lluvia); }); boton.disabled = false; document.activeElement?.blur();
+  sonido.iniciar().then(() => { sonido.motores(carrera.vehiculos); sonido.callar(false); sonido.llover(carrera?.lluvia); }); boton.disabled = false; document.activeElement?.blur();
 }
 boton.addEventListener('click', empezar);
 function pausar() { if (pantalla !== 'hud' || pausado) return; pausado = true; activarEntrada(false); sonido.callar(true); dP.returnValue = ''; dP.showModal(); }

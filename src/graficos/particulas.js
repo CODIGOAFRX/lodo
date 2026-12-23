@@ -42,7 +42,7 @@ export class Particulas {
       fragmentShader: `${COMUN} uniform sampler2D tA; uniform vec3 uAmb; varying vec2 vUv; varying vec4 vCol,vRot; varying vec3 vMundo; varying float vT,vTipo;
         void main(){ vec4 a=texture2D(tA,vUv); if(a.b<0.45) discard; vec2 n=a.xy*2.0-1.0; n=mat2(vRot.x,vRot.y,-vRot.y,vRot.x)*n; vec3 N=normalize((vec4(n,sqrt(max(0.05,1.0-dot(n,n))),0.0)*viewMatrix).xyz);
           vec3 V=normalize(cameraPosition-vMundo), H=normalize(V+uSol); vec4 L=luzMundo(vMundo.xz); float s=sombraSol(vMundo,L), nl=max(dot(N,uSol),0.0);
-          vec3 c=vCol.rgb*(uSolColor*(nl*0.85+0.12)*s*0.21+uAmb*(0.6+0.4*N.y)); c+=uSolColor*s*pow(max(dot(N,H),0.0),70.0)*0.10*vCol.a*(0.3+vCol.rgb*4.0); c+=uAmb*pow(1.0-max(dot(N,V),0.0),4.0)*0.10*vCol.a;
+          vec3 c=vCol.rgb*(uSolColor*(nl*0.85+0.12)*s*0.21+mix(uAmb*(0.6+0.4*N.y),textureLod(tBruma,N,0.0).rgb*0.45,0.35)); c+=uSolColor*s*pow(max(dot(N,H),0.0),70.0)*0.10*vCol.a*(0.3+vCol.rgb*4.0); c+=textureLod(tBruma,reflect(-V,N),0.0).rgb*(0.015+0.07*pow(1.0-max(dot(N,V),0.0),4.0))*vCol.a;
           gl_FragColor=vec4(niebla(c,vMundo),1.0); }`,
     });
     this.mTerron.uniforms.uGrav = { value: 9.81 }; this.mTerron.uniforms.uRoce = { value: 0.35 };
